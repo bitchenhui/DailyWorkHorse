@@ -19,6 +19,10 @@ MAX_ATTEMPTS = 3
 BASE_BACKOFF_SECONDS = 2.0
 # Retry-After 的上限：上游若给一个天文数字，不能把整趟运行睡死。
 MAX_SLEEP_SECONDS = 60.0
+# 硬配额耗尽的 429：响应体里带着「用量上限」之类的字样。这种重试毫无意义，
+# 立刻抛出可读错误（2026-11-28 的 Topic 运行就是这样连续失败两次才报错的）。
+QUOTA_ERROR_MESSAGE = "LLM 额度已用尽，请更换 key 或套餐"
+_QUOTA_HINTS = ("用量上限", "额度", "quota", "insufficient")
 
 
 def _backoff_seconds(attempt: int, retry_after: str) -> float:
@@ -37,6 +41,14 @@ def _backoff_seconds(attempt: int, retry_after: str) -> float:
 
 def _retryable(status_code: int) -> bool:
     return status_code == 429 or 500 <= status_code < 600
+
+
+def _quota_exhausted(resp) -> bool:
+    """429 且响应体含配额字样：硬配额耗尽，重试只会白等。"""
+    if resp.status_code != 429:
+        return False
+    body = str(resp.text or "").lower()
+    return any(hint in body for hint in _QUOTA_HINTS)
 
 
 def is_anthropic_base(api_base: str) -> bool:
@@ -92,6 +104,8 @@ def complete(system: str, user: str) -> str:
         }
 
     resp = requests.post(url, headers=headers, json=body, timeout=120)
+    if _quota_exhausted(resp):
+        raise RuntimeError(QUOTA_ERROR_MESSAGE)
     attempt = 0
     while _retryable(resp.status_code) and attempt < MAX_ATTEMPTS - 1:
         delay = _backoff_seconds(attempt, resp.headers.get("Retry-After") or "")
@@ -101,6 +115,8 @@ def complete(system: str, user: str) -> str:
         )
         time.sleep(delay)
         resp = requests.post(url, headers=headers, json=body, timeout=120)
+        if _quota_exhausted(resp):
+            raise RuntimeError(QUOTA_ERROR_MESSAGE)
         attempt += 1
 
     if resp.status_code >= 400:

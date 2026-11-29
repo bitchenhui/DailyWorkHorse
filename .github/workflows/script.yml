@@ -1,0 +1,24 @@
+name: Script
+
+# 爆点脚本图文：手动触发时在输入框里填今天想蹭的热点或切入角度（一句话），
+# 留空就扫当日 AI 热点（GitHub Trending + Hacker News）自动组合选题。
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 今天的热点或切入角度（一句话即可，留空则扫当日 AI 热点）
+        required: false
+        type: string
+  # schedule 先不加：定投节奏（几点跑、跑不跑）等主人确认后再开。
+  # - cron: "30 3 * * *"  # 例如 UTC 03:30 = 北京时间 11:30
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/publish.yml
+    with:
+      platforms: xhs_script
+      topic: ${{ inputs.topic }}
+    secrets: inherit

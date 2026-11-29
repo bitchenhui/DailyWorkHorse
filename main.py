@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GitHub Trending / A股资金流 / 人设主题 → 各平台成稿 → 微信通知.
+"""GitHub Trending / A股资金流 / 人设主题 / 爆点脚本 → 各平台成稿 → 微信通知.
 
 入口只负责解析命令行与错误退出码，实际逻辑见 ``pipeline`` 与各分层模块。
 """
@@ -23,7 +23,8 @@ def main() -> int:
     parser.add_argument(
         "--topic",
         default="",
-        help="今天想聊的主题（仅 xhs_topic 管线用）；不传则自动选题",
+        help="今天想聊的主题（xhs_topic 用）或想蹭的热点/角度（xhs_script 用）；"
+        "不传则自动选题",
     )
     args = parser.parse_args()
 
