@@ -9,60 +9,25 @@ CI 会先把 gh-pages 取回 dist，上一期的 ``note.txt`` 就在那里。
 from __future__ import annotations
 
 import os
-import re
 from datetime import datetime
-from pathlib import Path
 
-from core.config import CST, DIST_DIR, PROJECT_ROOT
+# PROJECT_ROOT 仅被 tests 经由本模块访问（topic_source.PROJECT_ROOT）。
+from core.config import CST, DIST_DIR, PROJECT_ROOT  # noqa: F401
 from core.console import safe_print
 from core.models import RepoItem, TopicBundle
 from enrich import topic as topic_enricher
 from sources import github_trending
+from sources.persona import (
+    extract_section,
+    first_line,
+    load_persona,
+    previous_title,
+)
 
 PLATFORM = "xhs_topic"
 DIST_SUBDIR = "xhs_topic"
-PERSONA_FILENAME = "persona.md"
 DEFAULT_KICKER = "今日主题"
 FUEL_COUNT = 5
-
-
-def persona_path() -> Path:
-    return PROJECT_ROOT / PERSONA_FILENAME
-
-
-def load_persona(path: Path | None = None) -> str:
-    """读入人设全文。这是这条管线的配置项，缺失属于配置错误，要当场炸出来。"""
-    path = path or persona_path()
-    if not path.is_file():
-        raise SystemExit(
-            f"人设文件不存在：{path}\n"
-            f"先照仓库里的 {PERSONA_FILENAME} 模板填写你自己的信息，再启用 {PLATFORM}"
-        )
-    text = path.read_text(encoding="utf-8").strip()
-    if not text:
-        raise SystemExit(f"人设文件是空的：{path} —— 至少写一句「我是谁」")
-    return text
-
-
-def extract_section(text: str, name: str) -> str:
-    """取 persona.md 里 ``## name`` 小节的正文；模板没写就返回空串。"""
-    match = re.search(
-        rf"^##\s*{re.escape(name)}\s*$\n(.*?)(?=^##\s|\Z)", text, re.M | re.S
-    )
-    return match.group(1).strip() if match else ""
-
-
-def first_line(text: str) -> str:
-    """小节正文的第一行实值，跳过说明性质的行：模板占位（「（示例…）」）
-    与 Markdown 引用（作者笔记）。"""
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if line.startswith(">"):
-            continue
-        line = line.lstrip(">").strip()
-        if line and not line.startswith("（示例"):
-            return line
-    return ""
 
 
 def resolve_topic() -> tuple[str, str]:
@@ -75,11 +40,7 @@ def resolve_topic() -> tuple[str, str]:
 
 def previous_topic() -> str:
     """上一期主题，用于自动选题时避重；本地首跑没有站点就是空串。"""
-    note = DIST_DIR / DIST_SUBDIR / "note.txt"
-    try:
-        return note.read_text(encoding="utf-8").splitlines()[0].strip()
-    except (OSError, IndexError):
-        return ""
+    return previous_title(PLATFORM, DIST_DIR)
 
 
 def fetch_fuel(limit: int = FUEL_COUNT) -> str:

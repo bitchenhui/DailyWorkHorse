@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from core.models import (
     ContentBundle,
+    Experience,
     FlowPoint,
     MarketBundle,
     RepoItem,
+    ScriptBundle,
+    ScriptCopy,
     Sector,
     Stock,
     TopicBundle,
@@ -83,6 +86,87 @@ def make_topic_bundle() -> TopicBundle:
         kicker="茶余饭后",
         disclaimer="以上是我个人经验和观点，不构成任何投资建议。",
         source_note="手动指定",
+    )
+
+
+def make_script_copy() -> ScriptCopy:
+    """一期爆点脚本的 LLM 产出。页 3 引用素材，页 1/2 不引用。"""
+    return ScriptCopy(
+        topic="用 agent 写转码脚本，我踩的坑你直接绕开",
+        angle="热点都在吹 AI 写代码，我说说真实成功率",
+        hot_ref="acme/awesome-agent-framework",
+        experience_id="claude-transcode",
+        titles=[
+            {"text": "让 AI 写脚本，42% 都失败了", "formula": "数字"},
+            {"text": "AI 写代码没你想的那么稳", "formula": "反常识"},
+            {"text": "试了 2000 个文件后的结论", "formula": "数字"},
+        ],
+        hook="这周 GitHub 上 agent 框架又刷屏了，我上周刚好让 Claude 重写了我的批量转码脚本，结果有点扎心。",
+        pages=[
+            {
+                "heading": "热点是什么",
+                "body": "一个 agent 框架连着三天霸榜，宣传语是「让每个工程师拥有 10 倍产出」。数字很漂亮，但你很难在评论区找到一条真实使用反馈。",
+                "visual_hint": "无",
+                "experience_id": None,
+            },
+            {
+                "heading": "我实际试了什么",
+                "body": "上周我让 Claude 写了条 ffmpeg 批处理脚本，跑 2000 多个旧素材转 AV1。写脚本本身只花了五分钟，看起来省了半天工作量。",
+                "visual_hint": "前后对比示意",
+                "experience_id": None,
+            },
+            {
+                "heading": "结果与教训",
+                "body": "42% 的文件转码失败，错误全在循环里的一个 shell 引号。教训：agent 生成的脚本先拿 10 个文件试跑，再放全量。",
+                "visual_hint": "素材截图位",
+                "experience_id": "claude-transcode",
+            },
+            {
+                "heading": "怎么用才对",
+                "body": "把 agent 当实习生：干得快，但你得 code review。验收环节省不掉，省掉的那次会在生产环境连本带利还回来。",
+                "visual_hint": "无",
+                "experience_id": None,
+            },
+        ],
+        closing="你让 AI 写的脚本，第一次跑通了吗？",
+        tags=["AI编程", "Claude", "agent", "程序员", "效率工具"],
+    )
+
+
+def make_experience(screenshot: str = "") -> Experience:
+    """素材库里的一条亲身经历；``screenshot`` 传截图路径（可空）。"""
+    return Experience(
+        id="claude-transcode",
+        日期="2026-11-12",
+        场景="周末在家想把一批旧 H.264 素材批量转 AV1",
+        做了什么="让 Claude 写了条 ffmpeg 批处理脚本，跑了 2000 多个文件",
+        结果="42% 的文件转码失败，错误全在循环里的一个 shell 引号",
+        教训或结论="agent 生成的脚本要先拿 10 个文件试跑，再放全量",
+        截图=screenshot,
+        标签=["AI编程", "ffmpeg", "踩坑"],
+        status="ok",
+    )
+
+
+def make_script_bundle(screenshot: str = "") -> ScriptBundle:
+    """一期爆点脚本图文：4 页观点（页 3 引用素材），代表性长度。
+
+    ``disclaimer`` 留空，与真实 persona.md 一致——渲染层会落到
+    scriptcards 自己的默认文案上，preview 才能审到真实收尾卡。
+    """
+    copy = make_script_copy()
+    return ScriptBundle(
+        slug="2026-11-29-xhs-script",
+        date_text="2026-11-29",
+        title=copy.topic,
+        alt_titles=[t["text"] for t in copy.titles],
+        lede=copy.hook,
+        tags=copy.tags,
+        script=copy,
+        experiences=[make_experience(screenshot)],
+        identity="视频编解码算法工程师，做了 6 年的点播/直播/RTC 画质和 QoS 优化。",
+        disclaimer="",
+        source_note="热点扫描",
     )
 
 

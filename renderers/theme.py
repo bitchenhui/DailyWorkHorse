@@ -38,6 +38,20 @@ TOPIC_ACCENT = "#c05f32"
 TOPIC_ACCENT_SOFT = "#f0ddc7"
 TOPIC_LINE = "#e6dac4"
 
+# 爆点脚本图卡走「工程师的示波器」：近黑深蓝灰底 + 荧光青绿强调色。
+# 第四条管线再换一种可一眼分辨的风格：GitHub 深青、行情白底财经、
+# 主题暖色纸感，摆在一起四个栏目四个调性，粗黑体 + 荧光绿是「仪表在读数」，
+# 不是「博主在聊天」——恰好贴「用工程师视角拆 AI 热点」的定位。
+SCRIPT_BG = "#0d1220"
+SCRIPT_PANEL = "#182136"
+SCRIPT_INK = "#eaf6f2"
+SCRIPT_BODY = "#aebfc4"
+SCRIPT_ANGLE = "#d8e9e2"   # 封面切入角度行：第二钩子，比正文亮一档
+SCRIPT_MUTED = "#5c6d80"
+SCRIPT_ACCENT = "#22e6a6"
+SCRIPT_ACCENT_DIM = "#0f6f57"
+SCRIPT_LINE = "#2a3a55"
+
 FONT = (
     "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB',"
     "'Microsoft YaHei',sans-serif"

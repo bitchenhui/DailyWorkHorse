@@ -133,5 +133,80 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(2, len(posts))
 
 
+class QuotaExhaustedTests(unittest.TestCase):
+    """429 且响应体含「用量上限」之类字样：硬配额耗尽，重试毫无意义。
+
+    2026-11-28 的 Topic 运行就是这样：连续两次撞配额 429，各重试满三次
+    才报错，白白睡了十几秒还给不出可读的原因。
+    """
+
+    def complete_with_quota(self, body: str):
+        response = _response(429)
+        response.text = body
+
+        posts: list[Mock] = []
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            posts.append(url)
+            return response
+
+        env = {
+            "LLM_API_KEY": "test-key",
+            "LLM_API_BASE": "https://api.example.com",
+            "LLM_MODEL": "test-model",
+        }
+        with patch.dict("os.environ", env):
+            with patch.object(llm.requests, "post", side_effect=fake_post):
+                with patch.object(llm.time, "sleep") as sleep:
+                    with self.assertRaises(RuntimeError) as ctx:
+                        llm.complete("system", "user")
+        return ctx.exception, posts, sleep
+
+    def test_a_quota_429_fails_immediately_without_retrying(self) -> None:
+        exc, posts, sleep = self.complete_with_quota("Token Plan 已达用量上限")
+
+        self.assertIn("额度已用尽", str(exc))
+        self.assertEqual(1, len(posts))
+        sleep.assert_not_called()
+
+    def test_the_quota_hint_is_matched_case_insensitively(self) -> None:
+        for body in ("Insufficient_quota for this key", "QUOTA EXCEEDED", "余额额度不足"):
+            with self.subTest(body=body):
+                exc, posts, sleep = self.complete_with_quota(body)
+
+                self.assertIn("额度已用尽", str(exc))
+                self.assertEqual(1, len(posts))
+                sleep.assert_not_called()
+
+    def test_a_quota_429_on_a_retry_fails_immediately_too(self) -> None:
+        """第一次是普通限流、第二次撞上硬配额：也应当场停下。"""
+        plain = _response(429)
+        quota = _response(429)
+        quota.text = "insufficient quota"
+
+        posts: list[Mock] = []
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            posts.append(url)
+            return (plain, quota)[len(posts) - 1]
+
+        with patch.dict(
+            "os.environ",
+            {
+                "LLM_API_KEY": "test-key",
+                "LLM_API_BASE": "https://api.example.com",
+                "LLM_MODEL": "test-model",
+            },
+        ):
+            with patch.object(llm.requests, "post", side_effect=fake_post):
+                with patch.object(llm.time, "sleep") as sleep:
+                    with self.assertRaises(RuntimeError) as ctx:
+                        llm.complete("system", "user")
+
+        self.assertIn("额度已用尽", str(ctx.exception))
+        self.assertEqual(2, len(posts))
+        self.assertEqual(1, sleep.call_count)
+
+
 if __name__ == "__main__":
     unittest.main()

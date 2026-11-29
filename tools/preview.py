@@ -16,10 +16,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from PIL import Image, ImageDraw
+
 from channels.bundle import BundleChannel
 from channels.overview import write_overview
 from core.models import ContentBundle
-from renderers import article, carddeck, marketvideo, topiccards
+from renderers import article, carddeck, marketvideo, scriptcards, topiccards
 
 _LONG_SUMMARY = (
     "一个用于压力测试排版的超长中文摘要，包含 English words 与 1234 数字，"
@@ -74,6 +76,34 @@ def build_sample_bundle() -> ContentBundle:
     )
 
 
+def _make_fake_screenshot(path: Path) -> Path:
+    """假 terminal 截图：爆点脚本的「有截图」压力场景要一个真实存在的文件。"""
+    image = Image.new("RGB", (1600, 1000), "#10141c")
+    draw = ImageDraw.Draw(image)
+    try:
+        from renderers.fonts import load_font
+
+        font = load_font(30)
+        font_bold = load_font(30, bold=True)
+    except Exception:  # noqa: BLE001 — 字体缺失时退回默认，截图只求存在
+        font = font_bold = None
+    lines = [
+        ("$ python batch_transcode.py --all", "#eaf6f2"),
+        ("[  ok] clip_0001.mp4  3.2s", "#22e6a6"),
+        ("[  ok] clip_0002.mp4  2.9s", "#22e6a6"),
+        ("[fail] clip_0003.mp4  TypeError: unbound variable", "#e23c3c"),
+        ("[fail] clip_0004.mp4  TypeError: unbound variable", "#e23c3c"),
+        ("...", "#5c6d80"),
+        ("842 / 2000 done  (42% failed)", "#eaf6f2"),
+    ]
+    y = 80
+    for text, color in lines:
+        draw.text((60, y), text, font=font_bold if text.startswith("$") else font, fill=color)
+        y += 110
+    image.save(path)
+    return path
+
+
 def main() -> int:
     args = [arg for arg in sys.argv[1:] if arg != "--with-video"]
     with_video = "--with-video" in sys.argv
@@ -96,6 +126,24 @@ def main() -> int:
     result = topiccards.render(topic_bundle)
     delivered = channel.deliver(topic_bundle, result)
     print(f"  {result.platform_label}: {delivered.detail}")
+
+    # 爆点脚本：一条夹具覆盖三种压力情况——超长标题（封面）、无截图的
+    # 观点页、有截图的观点页（假 terminal 截图临时生成，嵌进卡片后即弃）。
+    from tests.fixtures import make_script_bundle
+
+    script_bundle = make_script_bundle()
+    script_bundle.script.titles[0]["text"] = (
+        "一个明显超出小红书二十字标题上限的超长钩子标题句子，用来压测封面折行"
+    )
+    script_bundle.alt_titles = [t["text"] for t in script_bundle.script.titles]
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as tmp:
+        shot = _make_fake_screenshot(Path(tmp) / "shot.png")
+        script_bundle.experiences[0]["截图"] = str(shot)
+        result = scriptcards.render(script_bundle)
+        delivered = channel.deliver(script_bundle, result)
+        print(f"  {result.platform_label}: {delivered.detail}")
 
     if with_video:
         # 行情夹具住在 tests 里：它同样是一份刻意设计的边界数据

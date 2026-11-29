@@ -44,6 +44,10 @@ PLATFORM_LABELS = {
     # 一次 LLM 调用，只在显式启用（topic workflow、ENABLED_PLATFORMS）时运行，
     # 保证既有三趟运行的行为零变化。
     "xhs_topic": "小红书·主题",
+    # 爆点脚本图文。同样刻意不进 DEFAULT_PLATFORMS：依赖 persona.md 与
+    # experiences.md、扫两个热点源且多花一次 LLM 调用，只在显式启用
+    # （script workflow、ENABLED_PLATFORMS）时运行。
+    "xhs_script": "小红书·脚本",
 }
 DEFAULT_PLATFORMS = ("wechat_mp", "xhs", "xhs_video")
 DEFAULT_TIER = "bundle"

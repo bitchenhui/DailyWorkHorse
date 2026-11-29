@@ -65,6 +65,12 @@ dist/
     card_01..NN.png   # 1080×1440 竖版图卡（封面 + 观点页 + 互动收尾）
     note.txt          # 完整笔记存档
     meta.json
+  xhs_script/
+    index.html        # 分字段复制、批量下载图卡
+    card_01..NN.png   # 1080×1440 竖版图卡（深色示波器风：封面 + 观点页 + 互动收尾）
+    script.json       # 当期脚本 JSON（两步跑法的交接物，可改后 --script-file 重渲染）
+    note.txt          # 完整笔记存档
+    meta.json
 ```
 
 发布流程（每项约 30 秒）：
@@ -74,6 +80,7 @@ dist/
 3. 小红书图文：按角标顺序上传 6 张图卡 → 分别复制标题、正文、话题 → 发布
 4. 小红书视频：下载 mp4 → 选「视频笔记」上传 → 复制标题、正文、话题 → 发布
 5. 小红书主题：按序号上传图卡 → 分别复制标题、正文、话题 → 发布
+6. 小红书脚本：按序号上传图卡 → 分别复制标题、正文、话题 → 发布
 
 成稿页把标题、正文、话题拆成了独立的复制按钮，对应发布后台的各个输入框，
 省得在手机上从一大段文本里选中切分。
@@ -123,6 +130,36 @@ A 股资金流视频（1080×1920，约 25 秒）：
 - 视觉走暖色纸感，与前两条的深青、白底刻意拉开——三条管线不像同一个号发的
 - 配色、栏目名、免责声明都来自 persona.md；LLM 连续两次输出不合格就当次
   失败并发运行报告，**没有**人设口吻的兜底稿可降级
+
+### 爆点脚本图文（xhs_script）
+
+- 定位：前一条主题是「你在说话」，这条是「你在拆热点」——每天从 AI 热点里
+  找切入点（GitHub Trending + Hacker News，按 AI 关键词过滤），结合
+  `experiences.md` 亲身经历素材库，产出 1 份爆点脚本再渲染成图卡
+- 结构：封面（热点 chip + 大字钩子 + 身份小字）→ 3–5 页观点（引用素材的页
+  会把素材截图嵌进圆角框）→ 深色互动收尾卡
+- 视觉走「工程师的示波器」：近黑深蓝灰底、荧光青绿强调色、顶部波形刻度线、
+  右下角页码——与主题管线的暖色纸感一眼可分
+- 选题两个来源：**手动指定**（Script workflow 输入框，或本地 `--topic`）＞
+  **热点扫描**（自动避开上一期发过的主题）；素材库为空时只用热点，不编造
+  亲身经历
+- 产物目录 `dist/xhs_script/`；`xhs_script` 不在默认平台里，只在
+  `ENABLED_PLATFORMS` 显式写出或 Script workflow 下运行
+- LLM 连续两次输出不合格就当次失败并发运行报告，没有兜底稿（同主题管线）
+
+**两步跑法**（「写脚本」和「制卡」可以交给两个 agent 分头做）：
+
+1. 先出脚本：`ENABLED_PLATFORMS=xhs_script python main.py --dry-run`
+   （想指定热点就加 `--topic "..."`）。产物里多一份
+   `dist/xhs_script/script.json`——当期脚本的完整 JSON：`ScriptCopy` 全部
+   字段，另加 `date`、`topic_override`、`source_note` 和
+   `experiences_used`（被页面引用的素材条目，含截图路径）。
+2. 改稿或补完素材截图后只重渲染：
+   `python main.py --platforms xhs_script --script-file dist/xhs_script/script.json --dry-run`。
+   不扫热点、不调 LLM，校验失败会报可读错误；素材按页面 `experience_id`
+   回 `experiences.md` 重查（补了截图路径不用重跑脚本），库里已删的条目
+   用 JSON 里的 `experiences_used` 快照兜底。`--platforms` 等价于临时设置
+   `ENABLED_PLATFORMS`，与 `--script-file` 同时给出时以 `--platforms` 为准。
 
 ## 一次性配置
 
@@ -187,15 +224,25 @@ A 股资金流视频（1080×1920，约 25 秒）：
 
 | Name | 说明 |
 |------|------|
-| `ENABLED_PLATFORMS` | 启用哪些平台，逗号分隔，留空为全部默认。可选 `wechat_mp`、`xhs`、`xhs_video`、`xhs_topic`。只做公众号就填 `wechat_mp` |
+| `ENABLED_PLATFORMS` | 启用哪些平台，逗号分隔，留空为全部默认。可选 `wechat_mp`、`xhs`、`xhs_video`、`xhs_topic`、`xhs_script`。只做公众号就填 `wechat_mp` |
 
 `xhs_topic`（人设主题图文）**不在默认全开之列**：它依赖仓库根目录的
 `persona.md` 且每天多花一次 LLM 调用，只有显式启用（`ENABLED_PLATFORMS`
-里写上，或由 Topic workflow 跑）才会运行。关掉某个平台连带就跳过它背后的
-信息源：只填 `wechat_mp,xhs` 时不会去打行情接口，也不会碰 persona.md。
-`xhs_video` 的行情数字全部直接取自接口、不经大模型改写；只有视频配音的口播稿会
-用一次大模型把当日事实说顺口，没配 `LLM_API_KEY` 时自动退回纯数据拼的兜底稿，
-不影响出片。
+里写上，或由 Topic workflow 跑）才会运行。`xhs_script`（爆点脚本图文）
+同理，还额外依赖 `experiences.md` 素材库与两个热点源。关掉某个平台连带
+就跳过它背后的信息源：只填 `wechat_mp,xhs` 时不会去打行情接口，也不会碰
+persona.md。`xhs_video` 的行情数字全部直接取自接口、不经大模型改写；只有
+视频配音的口播稿会用一次大模型把当日事实说顺口，没配 `LLM_API_KEY` 时
+自动退回纯数据拼的兜底稿，不影响出片。
+
+`experiences.md`（爆点脚本的素材库）怎么填：仓库根目录已有模板，每个
+条目一个 `## ` 小节，写清 `id`、`日期`、`场景`、`做了什么`、`结果`、
+`教训或结论`、`截图`（放 `assets/screenshots/`，可空）、`标签`、
+`status`。`status: 示例` 的占位条目加载时会被跳过，改成 `ok` 才会被采用；
+文件不存在也不算配置错误，管线会只用热点、不编造亲身经历。顺手把
+`persona.md` 的「免责声明」一行也填上（脚本管线的口径，如「以上是我
+个人的实践和观点，有问题欢迎评论区指正。」）；不填时 scriptcards 会
+用这句默认文案，不会落到行情管线的「不构成投资建议」上。
 
 ### 5. 打开 Actions 与 Pages
 
@@ -215,9 +262,11 @@ A 股资金流视频（1080×1920，约 25 秒）：
 | `GitHub Trending` | `0 0 * * *` | 08:00 | `wechat_mp,xhs` |
 | `Market Flow` | `10 7 * * *`（备 `35 7 * * *`） | 15:10（备 15:35） | `xhs_video` |
 | `Topic` | `30 12 * * *` | 20:30 | `xhs_topic` |
+| `Script` | 手动触发 | — | `xhs_script` |
 
-三者都调用同一个可复用工作流 `publish.yml`，装环境、跑测试、取回站点、生成、
-推分支的步骤只维护一份。GitHub 调度可能延迟数分钟甚至数小时、偶尔整点跳过
+四个工作流都调用同一个可复用工作流 `publish.yml`，装环境、跑测试、取回站点、生成、
+推分支的步骤只维护一份（`Script` 暂只有手动触发，定时节奏等主人确认后再开）。
+GitHub 调度可能延迟数分钟甚至数小时、偶尔整点跳过
 （本账号实测 `Market Flow` 常晚点 7–10 小时，实际跑在北京时间次日凌晨）；
 `Market Flow` 另排了 15:35 的备用触发兜底，同日多跑以同内容单提交强推，
 无副作用。行情那路的交易日闸门以接口返回的交易日为准，运行晚到凌晨
@@ -270,6 +319,15 @@ python main.py --dry-run --topic "今天想聊的主题"
 open dist/xhs_topic/index.html
 ```
 
+只跑爆点脚本那一路（需要 LLM key、persona.md；素材库
+`experiences.md` 可为空，空时只用热点）：
+
+```bash
+export ENABLED_PLATFORMS="xhs_script"
+python main.py --dry-run --topic "今天想蹭的热点或角度"   # 可省略，省略则扫当日 AI 热点
+open dist/xhs_script/index.html
+```
+
 只调排版，不联网也不消耗 LLM 额度（用内置的压力测试夹具：超长仓库名、超长与超短
 摘要、缺失字段）：
 
@@ -287,17 +345,24 @@ open dist-preview/index.html
 main.py                      # CLI 入口（--dry-run / --topic）
 pipeline.py                  # 编排：逐信息源采集加工 → 逐平台渲染 → 逐平台投递
 core/                        # 内容模型、LLM 客户端、配置、控制台
-persona.md                   # 人设：xhs_topic 管线的内容依据（需要你填写）
+persona.md                   # 人设：xhs_topic / xhs_script 管线的内容依据（需要你填写）
+experiences.md               # 亲身经历素材库：xhs_script 管线的可信度支点（真实条目 + 格式示例）
 sources/github_trending.py   # 采集：抓取、去重、按日增 stars 重排
 sources/market.py            # 采集：东财板块与个股的分钟级主力资金流
+sources/hot.py               # 采集：GitHub Trending + Hacker News 的 AI 热点扫描
 sources/topic.py             # 选题：读人设、定主题（手动/自动）、组装
+sources/script.py            # 选题：热点 + 素材库组合、组装 ScriptBundle
+sources/persona.py           # 公共：persona.md 加载解析、上一期标题回读
+sources/experiences.py       # 素材库加载（status: ok 才采用，示例跳过）
 enrich/editorial.py          # LLM 中文摘要与 Top3 深度解读
 enrich/social.py             # LLM 小红书钩子标题、导语、话题标签
 enrich/topic.py              # LLM 按人设写整期主题内容
+enrich/script.py             # LLM 按热点 + 素材库写爆点脚本
 renderers/article.py         # 公众号长图文 HTML + 900×383 封面
 renderers/carddeck.py        # 小红书 1080×1440 图卡组 + 笔记正文
 renderers/marketvideo.py     # 行情竖屏视频的帧序列与笔记文案
 renderers/topiccards.py      # 人设主题图卡组 + 笔记正文
+renderers/scriptcards.py     # 爆点脚本图卡组（示波器风）+ 笔记正文
 renderers/encode.py          # 帧序列 → MP4，缺 ffmpeg 时降级 GIF
 renderers/fonts.py           # 字体加载、中英混排折行、emoji 剥离
 renderers/theme.py           # 共用色板与字体栈
@@ -312,6 +377,7 @@ requirements.txt
   github-trending.yml        # 08:00 触发，平台 wechat_mp,xhs
   market.yml                 # 15:10 触发，平台 xhs_video
   topic.yml                  # 20:30 触发，平台 xhs_topic，支持填今日主题
+  script.yml                 # 手动触发，平台 xhs_script，支持填今日热点
 tests/
 ```
 

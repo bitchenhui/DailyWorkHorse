@@ -10,6 +10,7 @@
 | GitHub Trending | 长图文、图卡组 | 微信公众号、小红书 |
 | A 股主力资金流 | 1080×1920 竖屏视频 | 小红书视频笔记 |
 | 人设主题（persona.md） | 1080×1440 观点图卡组 | 小红书图文笔记 |
+| AI 热点 + 亲身经历（experiences.md） | 1080×1440 爆点脚本图卡组 | 小红书图文笔记 |
 
 抖音与视频号的分析保留在下文，架构已为其预留扩展点，但不在当前实现范围内。
 
@@ -61,6 +62,8 @@ FEEDS = (
          {"xhs_video": marketvideo.render}),
     Feed("topic", topic_source.build_topic_bundle,
          {"xhs_topic": topiccards.render}),
+    Feed("script", script_source.build_script_bundle,
+         {"xhs_script": scriptcards.render}),
 )
 ```
 
@@ -144,6 +147,8 @@ ContentBundle ──────┤
 MarketBundle ───────► marketvideo.py ──► 1080×1920 MP4 + 笔记正文    → 小红书视频 ✓
 
 TopicBundle ────────► topiccards.py ──► 1080×1440 观点图卡 + 笔记    → 小红书·主题 ✓
+
+ScriptBundle ───────► scriptcards.py ──► 1080×1440 脚本图卡 + 笔记    → 小红书·脚本 ✓
 ```
 
 | Renderer | 产物 | 消费平台 | 状态 |
@@ -152,6 +157,7 @@ TopicBundle ────────► topiccards.py ──► 1080×1440 观�
 | `carddeck.py` | `card_01..06.png` `note.txt` | 小红书 | ✓ |
 | `marketvideo.py` | `market.mp4` `note.txt` | 小红书视频 | ✓ |
 | `topiccards.py` | `card_01..NN.png` `note.txt` | 小红书·主题 | ✓ |
+| `scriptcards.py` | `card_01..NN.png` `note.txt` | 小红书·脚本 | ✓ |
 
 人设主题这条线与前两条的本质区别：**没有采集层**。GitHub 与行情的内容
 从数据里来，模型只做改写；主题图文的内容本身就是大模型按 `persona.md`
@@ -160,6 +166,14 @@ TopicBundle ────────► topiccards.py ──► 1080×1440 观�
 口吻的兜底稿，发出去等于白发。`xhs_topic` 刻意不进 `DEFAULT_PLATFORMS`：
 它依赖 persona.md 这个「人的配置」，只在新开的 `Topic` workflow 或显式的
 `ENABLED_PLATFORMS` 下运行，既有三趟运行的行为零变化。
+
+爆点脚本这条线（`xhs_script`）介于两者之间：有采集层，但采的是**选题素材**
+而非事实主体——GitHub Trending 与 Hacker News 的 AI 热点给出「今天蹭什么」，
+`experiences.md` 亲身经历素材库给出「凭什么信我」，正文仍由大模型按人设写。
+它同样刻意不进 `DEFAULT_PLATFORMS`、同样没有兜底稿；渲染层是四套风格里的
+第四种（深色示波器风），并比别的渲染器多一件事：按页级 `experience_id` 把
+素材截图嵌进图卡。素材库文件缺失不是配置错误——空库时只用热点，不编造
+亲身经历，这是人设禁区的要求而不是降级。
 
 ### 视频资产：为什么帧是工厂函数
 
@@ -333,12 +347,17 @@ core/
 sources/
   github_trending.py  ✓  抓取 + 去重 + 按日增 stars 重排
   market.py           ✓  东财板块与个股分钟级资金流 + 交易日校验
+  hot.py              ✓  AI 热点扫描（Trending + HN），双源隔离
   topic.py            ✓  人设加载、主题解析（手动/自动）、TopicBundle 组装
+  script.py           ✓  爆点脚本选题（手动/热点扫描）、ScriptBundle 组装
+  persona.py          ✓  公共：persona.md 加载解析、按平台回读上一期标题
+  experiences.py      ✓  亲身经历素材库加载（status: ok 才采用）
   base.py                Source 协议（信息源再多时引入）
 enrich/
   editorial.py    ✓  摘要 / Top3 深读 / 解析校验 / 兜底
   social.py       ✓  钩子标题 / 导语 / 话题标签，失败降级模板
   topic.py        ✓  按人设写整期主题，解析校验，失败即失败（无兜底）
+  script.py       ✓  按热点 + 素材库写爆点脚本，失败即失败（无兜底）
 renderers/
   base.py         ✓  Renderer 协议 + RenderResult + ImageAsset + VideoAsset
   theme.py        ✓  共用色板与字体栈
@@ -349,6 +368,7 @@ renderers/
   carddeck.py     ✓  小红书 1080×1440 图卡组 + 笔记正文
   marketvideo.py  ✓  行情 1080×1920 竖屏视频 + 笔记正文
   topiccards.py   ✓  人设主题 1080×1440 观点图卡 + 笔记正文
+  scriptcards.py  ✓  爆点脚本 1080×1440 深色图卡 + 笔记正文
 channels/
   base.py         ✓  Channel 协议 + DeliveryResult
   pushplus.py     ✓  T0 通知
@@ -366,7 +386,10 @@ dist/
   xhs/            ✓  index.html / card_01..06.png / note.txt
   xhs_video/      ✓  index.html / market.mp4 / note.txt
   xhs_topic/      ✓  index.html / card_01..NN.png / note.txt
-persona.md        ✓  人设配置：xhs_topic 的选题与口吻依据（用户填写）
+  xhs_script/     ✓  index.html / card_01..NN.png / script.json / note.txt
+persona.md        ✓  人设配置：xhs_topic 与 xhs_script 的选题与口吻依据（用户填写）
+experiences.md    ✓  亲身经历素材库：xhs_script 的可信度支点（真实条目 + 格式示例）
+assets/screenshots/  爆点脚本图卡的素材截图（可选，git 里只有 .gitkeep）
 ```
 
 ## 七、迁移路径
@@ -397,6 +420,17 @@ persona.md        ✓  人设配置：xhs_topic 的选题与口吻依据（用�
    `renderers/topiccards.py`（封面 + 观点页 + 互动收尾）的 `TopicBundle`
    管线，平台 key `xhs_topic` 独立目录、独立 `Topic` workflow（北京 20:30，
    手动触发可带主题输入框），不进默认平台，既有管线行为零变化。
+8. **第四条管线：爆点脚本图文**：主题管线补上了人格，但选题仍靠人设池子，
+   蹭不到「今天正在发生的事」。新增 `experiences.md`（亲身经历素材库）→
+   `sources/hot.py`（Trending + HN 的 AI 热点扫描，双源隔离）→
+   `sources/experiences.py`（素材库加载，示例跳过）→ `sources/script.py`
+   （1 热点 × 0–1 素材组合定题，`previous_topic` 改为按平台 key 读各自
+   `meta.json`）→ `enrich/script.py`（按人设写整期脚本，两次失败即失败）→
+   `renderers/scriptcards.py`（深色示波器风图卡 + 素材截图嵌卡）的
+   `ScriptBundle` 管线，平台 key `xhs_script` 独立目录、独立 `Script`
+   workflow（先只手动触发），不进默认平台，既有管线行为零变化。
+   顺手修掉：LLM 客户端撞上「硬配额耗尽」的 429 时立刻报可读错误，不再
+   白白重试三次（2026-11-28 Topic 运行的教训）。
 
 顺带修掉的既有问题：`requirements.txt` 缺少 `pillow`，而封面渲染依赖它，
 Actions 环境下会 ImportError。

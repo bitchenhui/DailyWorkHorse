@@ -159,6 +159,49 @@ class TopicPoint(TypedDict):
     body: str
 
 
+class Experience(TypedDict):
+    """素材库里的一条亲身经历（``experiences.md``，见 ``sources/experiences.py``）。
+
+    字段名与 Markdown 文件里的 ``key: value`` 行一一对应。``标签`` 已按逗号
+    拆成列表；``截图`` 是相对仓库根的图片路径，可为空串；只有 ``status``
+    为 ``ok`` 的条目会被加载进列表（``示例`` 占位条目在加载时就被跳过）。
+    """
+
+    id: str
+    日期: str
+    场景: str
+    做了什么: str
+    结果: str
+    教训或结论: str
+    截图: str
+    标签: list[str]
+    status: str
+
+
+class HotItem(TypedDict):
+    """热点扫描里的一条（GitHub Trending / Hacker News，见 ``sources/hot.py``）。"""
+
+    title: str
+    url: str
+    source: str            # 来源名，如 "GitHub Trending" / "Hacker News"
+    heat: int              # 热度数值（日增 stars / HN 分数），取不到就为 0
+    heat_label: str        # 给人看的热度标签，如「日增 1367⭐」「HN 342 分」
+    why: str               # 一句话说明为什么热，可空
+
+
+class ScriptPage(TypedDict):
+    """爆点脚本图卡里的一页：小标题 + 正文 + 制卡用的视觉提示。
+
+    ``experience_id`` 为该页引用的素材库条目 id（或 None）：渲染层据此决定
+    是否把对应素材的截图放进卡片。
+    """
+
+    heading: str
+    body: str
+    visual_hint: str
+    experience_id: str | None
+
+
 @dataclass
 class TopicBundle(Bundle):
     """人设主题图文的领域数据：今天聊什么、按什么顺序聊、怎么收尾。
@@ -174,6 +217,45 @@ class TopicBundle(Bundle):
     kicker: str = ""         # 封面栏目名，取自 persona.md 的「固定栏目名」
     disclaimer: str = ""     # 免责声明，取自 persona.md，结尾卡与正文末尾共用
     source_note: str = ""    # 主题来源备注（手动指定 / 自动选题），进封面小字
+
+
+class TitleCandidate(TypedDict):
+    """一个标题候选：文案 + 起作用的钩子公式。"""
+
+    text: str
+    formula: str          # 数字 / 反常识 / 对照 / 身份代入 / 损失规避
+
+
+@dataclass
+class ScriptCopy:
+    """LLM 产出的一期爆点脚本，字段与输出 JSON 一一对应。"""
+
+    topic: str = ""
+    angle: str = ""
+    hot_ref: str = ""
+    experience_id: str | None = None
+    titles: list[TitleCandidate] = field(default_factory=list)
+    hook: str = ""
+    pages: list[ScriptPage] = field(default_factory=list)
+    closing: str = ""
+    tags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ScriptBundle(Bundle):
+    """爆点脚本图文的领域数据：一期脚本 + 它引用的素材库条目。
+
+    与 TopicBundle 一样没有采集层可言——内容是大模型按人设 + 热点素材 +
+    亲身经历素材库写出来的编辑产物。渲染层额外要拿 ``experiences``，因为
+    引用了素材的页要把对应截图放进卡片。
+    """
+
+    script: ScriptCopy = field(default_factory=ScriptCopy)
+    experiences: list[Experience] = field(default_factory=list)
+    identity: str = ""            # persona「我是谁」第一句，封面身份小字用
+    disclaimer: str = ""          # 免责声明，取自 persona.md，缺省沿用 topiccards 文案
+    source_note: str = ""         # 选题来源备注（手动指定 / 热点扫描），进封面小字
+    topic_override: str = ""      # 手动指定的热点/角度原文（自动选题时为空），进 script.json
 
 
 def as_editorial(raw: dict[str, Any]) -> Editorial:
