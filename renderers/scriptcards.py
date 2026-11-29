@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 
@@ -412,6 +413,51 @@ def build_note(bundle: ScriptBundle) -> str:
     return "\n".join(parts).strip() + "\n"
 
 
+def referenced_experiences(bundle: ScriptBundle) -> list[Experience]:
+    """被页面引用的素材条目（按页序去重）。
+
+    渲染与 ``script.json`` 共用同一口径：只有页级 ``experience_id`` 引用
+    的条目会被序列化/加载——没被任何页引用的素材对渲染没有意义。
+    """
+    seen: set[str] = set()
+    out: list[Experience] = []
+    for page in bundle.script.pages:
+        wanted = page.get("experience_id")
+        if not wanted or wanted in seen:
+            continue
+        for experience in bundle.experiences:
+            if experience["id"] == wanted:
+                out.append(experience)
+                seen.add(wanted)
+                break
+    return out
+
+
+def build_script_json(bundle: ScriptBundle) -> str:
+    """把 ScriptCopy 原样序列化成 JSON 文本，另加四个编排字段。
+
+    这是「脚本 / 制卡」两步跑法的交接物：先跑出脚本存 ``script.json``，
+    改完（或补完素材截图）再用 ``--script-file`` 只重渲染图卡。
+    """
+    script = bundle.script
+    data = {
+        "topic": script.topic,
+        "angle": script.angle,
+        "hot_ref": script.hot_ref,
+        "experience_id": script.experience_id,
+        "titles": script.titles,
+        "hook": script.hook,
+        "pages": script.pages,
+        "closing": script.closing,
+        "tags": script.tags,
+        "date": bundle.date_text,
+        "topic_override": bundle.topic_override,
+        "source_note": bundle.source_note,
+        "experiences_used": referenced_experiences(bundle),
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 def render(bundle: ScriptBundle) -> RenderResult:
     script = bundle.script
     total = len(script.pages) + 2
@@ -447,7 +493,7 @@ def render(bundle: ScriptBundle) -> RenderResult:
         title=bundle.social_title,
         copy_fields=copy_fields,
         images=images,
-        text_files={"note.txt": note},
+        text_files={"note.txt": note, "script.json": build_script_json(bundle)},
         hint=hint,
         target_label="打开小红书创作服务平台",
         target_url="https://creator.xiaohongshu.com/publish/publish",

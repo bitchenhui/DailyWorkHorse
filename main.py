@@ -26,8 +26,25 @@ def main() -> int:
         help="今天想聊的主题（xhs_topic 用）或想蹭的热点/角度（xhs_script 用）；"
         "不传则自动选题",
     )
+    parser.add_argument(
+        "--script-file",
+        default="",
+        help="只渲染 xhs_script：从 script.json 反序列化脚本，不扫热点、不调 LLM",
+    )
+    parser.add_argument(
+        "--platforms",
+        default="",
+        help="临时指定启用哪些平台（逗号分隔），等价于设置 ENABLED_PLATFORMS",
+    )
     args = parser.parse_args()
 
+    if args.platforms.strip():
+        os.environ["ENABLED_PLATFORMS"] = args.platforms.strip()
+    elif args.script_file.strip():
+        # 只重渲染脚本图卡时不需要其它平台，避免顺手把 LLM 生成的那几路也跑了。
+        os.environ["ENABLED_PLATFORMS"] = "xhs_script"
+    if args.script_file.strip():
+        os.environ["SCRIPT_FILE"] = args.script_file.strip()
     if args.topic.strip():
         os.environ["TOPIC_OVERRIDE"] = args.topic.strip()
     return pipeline.run(dry_run=args.dry_run)

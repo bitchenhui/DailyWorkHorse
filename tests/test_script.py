@@ -2,6 +2,7 @@
 跳过、previous_topic 按平台、scriptcards 布局不溢出、平台开关。"""
 
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -248,10 +249,20 @@ status: ok
         with TemporaryDirectory() as tmp:
             self.assertEqual([], load_experiences(Path(tmp) / "no-such-file.md"))
 
-    def test_real_repo_template_entries_are_examples_and_skipped(self) -> None:
-        """仓库根的 experiences.md 里只有 status: 示例 的占位条目，加载应为空。"""
+    def test_the_real_repo_library_loads_with_examples_skipped(self) -> None:
+        """仓库根的 experiences.md：主人的真实条目（≥7 条 ok）被加载，
+        两个 status: 示例 占位条目仍被跳过；「待补」字段不碍解析。"""
         root = Path(__file__).resolve().parent.parent
-        self.assertEqual([], load_experiences(root / "experiences.md"))
+        experiences = load_experiences(root / "experiences.md")
+
+        self.assertGreaterEqual(len(experiences), 7)
+        ids = {exp["id"] for exp in experiences}
+        self.assertNotIn("claude-transcode", ids)   # 示例条目
+        self.assertNotIn("vllm-local", ids)         # 示例条目
+        self.assertIn("orca-multi-agent-orchestration", ids)
+        # 「待补」的日期/结果字段原样保留，空的截图字段照常可用。
+        pending = next(exp for exp in experiences if exp["日期"] == "待补")
+        self.assertEqual("", pending["截图"])
 
 
 class PreviousTitleTests(unittest.TestCase):
@@ -512,8 +523,189 @@ class BuildScriptBundleTests(unittest.TestCase):
 
         self.assertIsInstance(bundle, ScriptBundle)
         self.assertEqual("手动指定", bundle.source_note)
+        self.assertEqual("指定的热点", bundle.topic_override)
         generate.assert_called_once()
         self.assertEqual("", generate.call_args.kwargs["hot_fuel"])
+
+
+class ScriptJsonRoundtripTests(unittest.TestCase):
+    """script.json 是「写脚本 → 改稿 → 制卡」两步跑法的交接物：
+    序列化 → 反序列化 → 渲染，必须与直接渲染逐字节一致。"""
+
+    def _script_data(self, bundle) -> dict:
+        result = scriptcards.render(bundle)
+        self.assertIn("script.json", result.text_files)
+        return json.loads(result.text_files["script.json"])
+
+    def test_script_json_carries_copy_fields_plus_orchestration_fields(self) -> None:
+        bundle = make_script_bundle()
+        data = self._script_data(bundle)
+
+        self.assertEqual(bundle.script.topic, data["topic"])
+        self.assertEqual(bundle.script.hook, data["hook"])
+        self.assertEqual(bundle.script.pages, data["pages"])
+        self.assertEqual(bundle.script.titles, data["titles"])
+        self.assertEqual(bundle.date_text, data["date"])
+        self.assertEqual(bundle.source_note, data["source_note"])
+        self.assertEqual("", data["topic_override"])
+        # 只有被页面引用的素材才进 experiences_used（渲染实际用的就是它们）。
+        self.assertEqual(
+            ["claude-transcode"], [exp["id"] for exp in data["experiences_used"]]
+        )
+
+    def test_roundtrip_rendering_is_byte_identical(self) -> None:
+        bundle = make_script_bundle()
+        first = scriptcards.render(bundle)
+        data = self._script_data(bundle)
+
+        persona = (
+            f"## 我是谁\n\n{bundle.identity}\n\n## 免责声明\n\n{bundle.disclaimer}"
+        )
+        rebuilt = script_source.bundle_from_script_data(data, persona, bundle.experiences)
+        second = scriptcards.render(rebuilt)
+
+        self.assertEqual(
+            [a.name for a in first.images], [a.name for a in second.images]
+        )
+        for left, right in zip(first.images, second.images):
+            self.assertEqual(left.image.tobytes(), right.image.tobytes())
+        self.assertEqual(first.text_files["note.txt"], second.text_files["note.txt"])
+        self.assertEqual(
+            first.text_files["script.json"], second.text_files["script.json"]
+        )
+
+    def test_experiences_are_requeried_from_the_library_when_json_has_none(self) -> None:
+        """experiences_used 不在 JSON 里：按页面 id 回 experiences.md 重查，
+        主人后来补的截图路径直接生效，不用重跑脚本。"""
+        data = self._script_data(make_script_bundle())
+        del data["experiences_used"]
+
+        fresh = [make_experience("assets/screenshots/new-shot.png")]
+        with mock.patch.object(script_source, "load_experiences", return_value=fresh):
+            resolved = script_source.resolve_experiences(data)
+
+        self.assertEqual(["claude-transcode"], [exp["id"] for exp in resolved])
+        self.assertEqual("assets/screenshots/new-shot.png", resolved[0]["截图"])
+
+    def test_experiences_used_fills_in_when_the_library_lacks_the_entry(self) -> None:
+        """库里的条目被删了：用 script.json 里序列化的快照兜底，页不塌。"""
+        data = self._script_data(make_script_bundle())
+
+        with mock.patch.object(script_source, "load_experiences", return_value=[]):
+            resolved = script_source.resolve_experiences(data)
+
+        self.assertEqual(["claude-transcode"], [exp["id"] for exp in resolved])
+        self.assertEqual(make_experience()["结果"], resolved[0]["结果"])
+
+
+class ScriptFileErrorTests(unittest.TestCase):
+    """``--script-file`` 的输入是主人手改的文件，坏在哪儿要说人话。"""
+
+    def _file_with(self, tmp: Path, content: str) -> Path:
+        path = tmp / "script.json"
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def _patch_config(self):
+        persona = "## 我是谁\n\n测试人设\n\n## 免责声明\n\n"
+        return (
+            mock.patch.object(script_source, "load_persona", return_value=persona),
+            mock.patch.object(script_source, "load_experiences", return_value=[]),
+        )
+
+    def test_missing_file_is_a_readable_config_error(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "不存在"):
+            script_source.build_script_bundle_from_file(Path("/no/such/script.json"))
+
+    def test_invalid_json_is_reported_readably(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = self._file_with(Path(tmp), "{bad json")
+            with self.assertRaisesRegex(SystemExit, "不是合法 JSON"):
+                script_source.build_script_bundle_from_file(path)
+
+    def test_missing_fields_list_what_is_absent(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = self._file_with(Path(tmp), json.dumps({"topic": "只有主题"}))
+            persona_patch, exp_patch = self._patch_config()
+            with persona_patch, exp_patch:
+                with self.assertRaisesRegex(SystemExit, "缺 angle"):
+                    script_source.build_script_bundle_from_file(path)
+
+    def test_too_few_pages_is_reported_readably(self) -> None:
+        data = json.loads(scriptcards.render(make_script_bundle()).text_files["script.json"])
+        data["pages"] = data["pages"][:1]
+        with TemporaryDirectory() as tmp:
+            path = self._file_with(Path(tmp), json.dumps(data, ensure_ascii=False))
+            persona_patch, exp_patch = self._patch_config()
+            with persona_patch, exp_patch:
+                with self.assertRaisesRegex(SystemExit, "不足"):
+                    script_source.build_script_bundle_from_file(path)
+
+    def test_the_script_file_env_short_circuits_the_normal_flow(self) -> None:
+        """SCRIPT_FILE 设置时 build_script_bundle 不扫热点、不调 LLM。"""
+
+        def fail_normal(*args, **kwargs):
+            raise AssertionError("给了 script 文件就不该走正常生成流程")
+
+        with mock.patch.dict("os.environ", {"SCRIPT_FILE": "x.json"}, clear=True):
+            with mock.patch.object(
+                script_source, "build_script_bundle_from_file", side_effect=fail_normal
+            ):
+                with self.assertRaises(AssertionError):
+                    script_source.build_script_bundle()
+
+        # 反之没有 SCRIPT_FILE 时走正常生成流程，不会去碰 script 文件。
+        with mock.patch.dict("os.environ", {}, clear=True):
+            with mock.patch.object(
+                script_source, "build_script_bundle_from_file"
+            ) as from_file:
+                with mock.patch.object(script_source.hot_source, "collect", return_value=[]):
+                    with mock.patch.object(
+                        script_source.script_enricher,
+                        "generate",
+                        return_value=make_script_copy(),
+                    ):
+                        script_source.build_script_bundle()
+            from_file.assert_not_called()
+
+
+class CliFlagTests(unittest.TestCase):
+    """main.py 的新旗标只是入口糖：落到环境变量上，跑逻辑的还是老管线。"""
+
+    def _run_main(self, *argv: str):
+        import sys as sys_module
+
+        import main as main_module
+
+        with mock.patch.object(
+            sys_module, "argv", ["main.py", "--dry-run", *argv]
+        ):
+            with mock.patch.dict("os.environ", {}, clear=True):
+                with mock.patch("pipeline.run", return_value=0) as run:
+                    code = main_module.main()
+                # patch.dict 退出时会还原环境，先在上下文里把快照带出来。
+                captured = dict(os.environ)
+        return code, run, captured
+
+    def test_platforms_flag_overrides_enabled_platforms(self) -> None:
+        code, run, env = self._run_main("--platforms", "xhs_script,wechat_mp")
+
+        self.assertEqual(0, code)
+        self.assertEqual("xhs_script,wechat_mp", env["ENABLED_PLATFORMS"])
+        run.assert_called_once_with(dry_run=True)
+
+    def test_script_file_implies_script_only_platforms(self) -> None:
+        code, run, env = self._run_main("--script-file", "dist/xhs_script/script.json")
+
+        self.assertEqual(0, code)
+        self.assertEqual("xhs_script", env["ENABLED_PLATFORMS"])
+        self.assertEqual("dist/xhs_script/script.json", env["SCRIPT_FILE"])
+
+    def test_explicit_platforms_win_over_the_script_file_default(self) -> None:
+        _, _, env = self._run_main("--platforms", "xhs_topic", "--script-file", "x.json")
+
+        self.assertEqual("xhs_topic", env["ENABLED_PLATFORMS"])
+        self.assertEqual("x.json", env["SCRIPT_FILE"])
 
 
 if __name__ == "__main__":

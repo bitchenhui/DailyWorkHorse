@@ -252,9 +252,10 @@ class ScriptBundle(Bundle):
 
     script: ScriptCopy = field(default_factory=ScriptCopy)
     experiences: list[Experience] = field(default_factory=list)
-    identity: str = ""     # persona「我是谁」第一句，封面身份小字用
-    disclaimer: str = ""   # 免责声明，取自 persona.md，缺省沿用 topiccards 文案
-    source_note: str = ""  # 选题来源备注（手动指定 / 热点扫描），进封面小字
+    identity: str = ""            # persona「我是谁」第一句，封面身份小字用
+    disclaimer: str = ""          # 免责声明，取自 persona.md，缺省沿用 topiccards 文案
+    source_note: str = ""         # 选题来源备注（手动指定 / 热点扫描），进封面小字
+    topic_override: str = ""      # 手动指定的热点/角度原文（自动选题时为空），进 script.json
 
 
 def as_editorial(raw: dict[str, Any]) -> Editorial:

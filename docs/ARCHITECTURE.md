@@ -386,9 +386,9 @@ dist/
   xhs/            ✓  index.html / card_01..06.png / note.txt
   xhs_video/      ✓  index.html / market.mp4 / note.txt
   xhs_topic/      ✓  index.html / card_01..NN.png / note.txt
-  xhs_script/     ✓  index.html / card_01..NN.png / note.txt
+  xhs_script/     ✓  index.html / card_01..NN.png / script.json / note.txt
 persona.md        ✓  人设配置：xhs_topic 与 xhs_script 的选题与口吻依据（用户填写）
-experiences.md    ✓  亲身经历素材库：xhs_script 的可信度支点（示例需替换）
+experiences.md    ✓  亲身经历素材库：xhs_script 的可信度支点（真实条目 + 格式示例）
 assets/screenshots/  爆点脚本图卡的素材截图（可选，git 里只有 .gitkeep）
 ```
 

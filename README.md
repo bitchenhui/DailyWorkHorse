@@ -68,6 +68,7 @@ dist/
   xhs_script/
     index.html        # 分字段复制、批量下载图卡
     card_01..NN.png   # 1080×1440 竖版图卡（深色示波器风：封面 + 观点页 + 互动收尾）
+    script.json       # 当期脚本 JSON（两步跑法的交接物，可改后 --script-file 重渲染）
     note.txt          # 完整笔记存档
     meta.json
 ```
@@ -145,6 +146,20 @@ A 股资金流视频（1080×1920，约 25 秒）：
 - 产物目录 `dist/xhs_script/`；`xhs_script` 不在默认平台里，只在
   `ENABLED_PLATFORMS` 显式写出或 Script workflow 下运行
 - LLM 连续两次输出不合格就当次失败并发运行报告，没有兜底稿（同主题管线）
+
+**两步跑法**（「写脚本」和「制卡」可以交给两个 agent 分头做）：
+
+1. 先出脚本：`ENABLED_PLATFORMS=xhs_script python main.py --dry-run`
+   （想指定热点就加 `--topic "..."`）。产物里多一份
+   `dist/xhs_script/script.json`——当期脚本的完整 JSON：`ScriptCopy` 全部
+   字段，另加 `date`、`topic_override`、`source_note` 和
+   `experiences_used`（被页面引用的素材条目，含截图路径）。
+2. 改稿或补完素材截图后只重渲染：
+   `python main.py --platforms xhs_script --script-file dist/xhs_script/script.json --dry-run`。
+   不扫热点、不调 LLM，校验失败会报可读错误；素材按页面 `experience_id`
+   回 `experiences.md` 重查（补了截图路径不用重跑脚本），库里已删的条目
+   用 JSON 里的 `experiences_used` 快照兜底。`--platforms` 等价于临时设置
+   `ENABLED_PLATFORMS`，与 `--script-file` 同时给出时以 `--platforms` 为准。
 
 ## 一次性配置
 
@@ -331,7 +346,7 @@ main.py                      # CLI 入口（--dry-run / --topic）
 pipeline.py                  # 编排：逐信息源采集加工 → 逐平台渲染 → 逐平台投递
 core/                        # 内容模型、LLM 客户端、配置、控制台
 persona.md                   # 人设：xhs_topic / xhs_script 管线的内容依据（需要你填写）
-experiences.md               # 亲身经历素材库：xhs_script 管线的可信度支点（示例需替换）
+experiences.md               # 亲身经历素材库：xhs_script 管线的可信度支点（真实条目 + 格式示例）
 sources/github_trending.py   # 采集：抓取、去重、按日增 stars 重排
 sources/market.py            # 采集：东财板块与个股的分钟级主力资金流
 sources/hot.py               # 采集：GitHub Trending + Hacker News 的 AI 热点扫描
