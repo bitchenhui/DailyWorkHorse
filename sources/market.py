@@ -80,6 +80,13 @@ SESSION_CLOSE = "15:00"
 # 两者的处理天差地别，见 ``build_bundle``。
 DATA_DEADLINE = "15:05"
 
+# 交易日闸门允许的最大陈旧天数。GitHub 的 schedule 在这个账号上实测
+# 常晚点 7–10 小时，工作日那趟实际跑在本地次日凌晨，拿到的是**上一交易日**
+# 的完整曲线——那正是该发的片子，必须放行并按交易日落款。所以闸门只拦
+# 真正陈的数据：曲线日期距今超过 4 个日历日（盖住普通周末 + 1 天余量），
+# 要么是长假、要么是上游缓存卡死，一律拒绝。
+MAX_STALE_DAYS = 4
+
 # 收盘后发现曲线还差最后几分钟时，先原地等这么久再重取一次。
 # 东财偶尔写点滞后：第一次太早取到半截、隔十几秒就齐了，正是用户遇到的
 # 「第一次失败、第二次成功」。等一次基本就消掉这个瞬时坑；仍不齐才判滞后。
@@ -423,10 +430,11 @@ def build_title(date_text: str, sectors: list[Sector]) -> str:
 
 
 class NotATradingDay(NothingToPublish):
-    """今天没有行情可讲——周末与节假日。
+    """今天没有行情可讲——周末、节假日，或接口给的数据过于陈旧。
 
-    非交易时段接口照样返回**上一个交易日**的完整曲线，不校验就会把上周五的
-    行情打上今天的日期发出去。
+    非交易时段接口照样返回**上一个交易日**的完整曲线；闸门按接口给出的
+    交易日判定（见 ``_trading_day_or_reject``），既不让上周五的行情冒充
+    新一期，也不把凌晨拿到的昨日完整曲线误杀。
     """
 
 
@@ -448,61 +456,90 @@ class MarketDataLagging(RuntimeError):
     """
 
 
-def build_bundle(stock_top: int = 6) -> MarketBundle:
+def _trading_day_or_reject(raw: object, today: str) -> str:
+    """校验接口给出的交易日，合法就返回它作为本期落款日期。
+
+    交易日以接口为准、不对照墙上时钟：GitHub 的 schedule 常晚点数小时，
+    工作日的运行实际发生在本地次日凌晨，此时接口给的正是**昨天的**完整
+    曲线——那是该发的片子。放行条件：
+
+    - 不晚于今天（CST）：接口不可能预知未来，晚于今天只可能是解析错乱；
+    - 距今不超过 ``MAX_STALE_DAYS`` 个日历日：更陈的要么是长假、要么是
+      上游缓存卡死，发布出去等于拿旧数据冒充新一期。
+    """
+    day = str(raw or "").strip()
+    try:
+        parsed = datetime.strptime(day, "%Y-%m-%d").date()
+        today_date = datetime.strptime(today, "%Y-%m-%d").date()
+    except ValueError:
+        raise NotATradingDay(
+            f"接口给到的交易日无法识别（{day or '空'}），今天是 {today}"
+        ) from None
+    age = (today_date - parsed).days
+    if age < 0:
+        raise NotATradingDay(f"接口给到的是 {day} 的行情，晚于今天 {today}")
+    if age > MAX_STALE_DAYS:
+        raise NotATradingDay(
+            f"接口给到的是 {day} 的行情，距今已 {age} 天"
+            f"（超过 {MAX_STALE_DAYS} 天），拒绝当作当日行情发布"
+        )
+    return day
+
+
+def build_bundle(stock_top: int = 6, now: datetime | None = None) -> MarketBundle:
     """采集并装配成管线用的 ``MarketBundle``。
 
     宁可少发一期，也不发一期错的，所以数据不合格一律抛错。抛哪一种要看
     「今天本该有片子吗」：
 
-    - 周末节假日 → ``NotATradingDay``，安静跳过，运行照样算成功。
+    - 周末节假日、数据过陈 → ``NotATradingDay``，安静跳过，运行照样算成功。
     - 收盘前手动触发 → ``SessionNotClosed``，同上。
-    - 收盘后曲线还不全 → ``MarketDataLagging``，让这次运行失败。
-      这一天本该出片，静默跳过就成了「漏发一期还没人知道」。
+    - 交易日的曲线不完整 → ``MarketDataLagging``，让这次运行失败。
+      那一天本该出片，静默跳过就成了「漏发一期还没人知道」。
+
+    落款日期取接口的交易日而非墙上时钟：晚点数小时的运行拿到的是上一
+    交易日的完整曲线，就该按那个交易日发布。``now`` 仅用于测试注入。
     """
-    date_text = datetime.now(CST).strftime("%Y-%m-%d")
+    now = now or datetime.now(CST)
+    today = now.strftime("%Y-%m-%d")
     data = fetch(stock_top)
 
-    # 先查日期：非交易日拿到的是上一交易日的**完整**曲线，
-    # 时刻校验会放行，只有日期能识破。
-    day = str(data.get("trading_date") or "")
-    if day != date_text:
-        raise NotATradingDay(
-            f"接口给到的是 {day or '未知日期'} 的行情，今天是 {date_text}"
-        )
+    # 先查日期：非交易日/陈缓存拿到的是旧曲线，时刻校验会放行，
+    # 只有日期能识破。
+    day = _trading_day_or_reject(data.get("trading_date"), today)
 
+    # 「还没收盘」要看曲线是不是今天的：凌晨拿到的昨日曲线，那个交易日的
+    # 收盘早已过去，残缺只能判上游滞后；只有今天的曲线 + 墙上时间还没到
+    # DATA_DEADLINE，半天才叫「正常，等收盘」。
     last = str(data.get("last_clock") or "")
     if last < SESSION_CLOSE:
-        # 收盘前：这就是正常的半天曲线，安静跳过。
-        if datetime.now(CST).strftime("%H:%M") < DATA_DEADLINE:
+        if day == today and now.strftime("%H:%M") < DATA_DEADLINE:
             raise SessionNotClosed(
                 f"曲线只到 {last or '空'}，不足一个完整交易日（需到 {SESSION_CLOSE}）"
             )
-        # 已过宽限点却还差几分钟：多半是上游写点滞后。原地等一次再重取一遍，
-        # 直接消解「第一次太早失败、重试才成」的瞬时坑；仍不齐才判上游滞后。
+        # 已过宽限点（或曲线本就是往日的）却还差几分钟：多半是上游写点滞后。
+        # 原地等一次再重取一遍，直接消解「第一次太早失败、重试才成」的瞬时坑；
+        # 仍不齐才判上游滞后。
         if LAGGING_RETRY_SECONDS > 0:
             safe_print(
                 f"  收盘后曲线只到 {last or '空'}，等待 {LAGGING_RETRY_SECONDS}s 后重取一次 …"
             )
             time.sleep(LAGGING_RETRY_SECONDS)
             data = fetch(stock_top)
-            day = str(data.get("trading_date") or "")
-            if day != date_text:
-                raise NotATradingDay(
-                    f"接口给到的是 {day or '未知日期'} 的行情，今天是 {date_text}"
-                )
+            day = _trading_day_or_reject(data.get("trading_date"), today)
             last = str(data.get("last_clock") or "")
         if last < SESSION_CLOSE:
             raise MarketDataLagging(
-                f"曲线只到 {last or '空'}，不足一个完整交易日（需到 {SESSION_CLOSE}）；"
-                f"此刻早已过 {DATA_DEADLINE}，上游滞后"
+                f"{day} 的曲线只到 {last or '空'}，不足一个完整交易日"
+                f"（需到 {SESSION_CLOSE}）；此刻早已过 {DATA_DEADLINE}，上游滞后"
             )
 
     sectors: list[Sector] = data["sectors"]  # type: ignore[assignment]
 
     return MarketBundle(
-        slug=f"{date_text}-market-flow",
-        date_text=date_text,
-        title=build_title(date_text, sectors),
+        slug=f"{day}-market-flow",
+        date_text=day,
+        title=build_title(day, sectors),
         indexes=data["indexes"],  # type: ignore[arg-type]
         sectors=sectors,
         stock_inflow=data["stock_inflow"],  # type: ignore[arg-type]

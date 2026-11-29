@@ -3,11 +3,40 @@
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 
 import requests
 
 from core.config import env
+from core.console import safe_print
+
+# 瞬时故障重试：429（限流）与 5xx。两次实跑死在 429「Token Plan 用量
+# 上限」上（2026-10-31 Trending、2026-11-28 Topic），其中不乏刚撞上
+# 限流窗口、隔几秒就放行的瞬时 429——硬配额耗尽的 429 重试三次后仍会
+# 失败，那本来就该失败。
+MAX_ATTEMPTS = 3
+BASE_BACKOFF_SECONDS = 2.0
+# Retry-After 的上限：上游若给一个天文数字，不能把整趟运行睡死。
+MAX_SLEEP_SECONDS = 60.0
+
+
+def _backoff_seconds(attempt: int, retry_after: str) -> float:
+    """第 attempt 次失败（从 0 起）后该睡多久。
+
+    有 ``Retry-After`` 就遵守（封顶），否则指数退避 2s、4s。
+    """
+    header = (retry_after or "").strip()
+    if header:
+        try:
+            return min(float(header), MAX_SLEEP_SECONDS)
+        except ValueError:
+            pass
+    return min(BASE_BACKOFF_SECONDS * (2 ** attempt), MAX_SLEEP_SECONDS)
+
+
+def _retryable(status_code: int) -> bool:
+    return status_code == 429 or 500 <= status_code < 600
 
 
 def is_anthropic_base(api_base: str) -> bool:
@@ -63,6 +92,17 @@ def complete(system: str, user: str) -> str:
         }
 
     resp = requests.post(url, headers=headers, json=body, timeout=120)
+    attempt = 0
+    while _retryable(resp.status_code) and attempt < MAX_ATTEMPTS - 1:
+        delay = _backoff_seconds(attempt, resp.headers.get("Retry-After") or "")
+        safe_print(
+            f"  LLM HTTP {resp.status_code}，{delay:.0f}s 后重试"
+            f"（第 {attempt + 2}/{MAX_ATTEMPTS} 次）…"
+        )
+        time.sleep(delay)
+        resp = requests.post(url, headers=headers, json=body, timeout=120)
+        attempt += 1
+
     if resp.status_code >= 400:
         raise RuntimeError(f"LLM 调用失败 HTTP {resp.status_code}: {resp.text[:500]}")
     data = resp.json()

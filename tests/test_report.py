@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -124,6 +125,62 @@ class PushPayloadTests(unittest.TestCase):
         payload = self.build([{"platform": "xhs", "label": "小红书", "title": "t"}], draft="")
 
         self.assertEqual(RUN, payload["url"])
+
+
+class StallGuardTests(unittest.TestCase):
+    """静默断流守卫：工作日连续空跑不能再读成干净的「今天没得发」。"""
+
+    def market_video(self, root: Path, day: str) -> None:
+        target = root / "xhs_video"
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "meta.json").write_text(
+            '{"platform": "xhs_video", "date": "%s"}' % day, encoding="utf-8"
+        )
+
+    def test_a_real_weekend_stays_clean(self) -> None:
+        """周五的片子周六还在，周末空跑的工作日计数是 0。"""
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.market_video(root, "2026-11-27")  # 周五
+
+            stall = report.market_stall_weekdays(
+                root, date(2026, 11, 28), market_idled=True  # 周六
+            )
+
+            self.assertEqual(0, stall)
+
+    def test_three_idle_weekdays_trip_the_alarm(self) -> None:
+        """2026-11 断流事故的形状：meta 卡在 11-13，之后的工作日全空跑。"""
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.market_video(root, "2026-11-13")  # 周五，最后一期
+
+            stall = report.market_stall_weekdays(
+                root, date(2026, 11, 18), market_idled=True  # 周三
+            )
+
+            self.assertGreaterEqual(stall, report.STALL_ALERT_WEEKDAYS)
+
+    def test_a_publishing_day_does_not_count(self) -> None:
+        """今天有产出就不叫断流，哪怕历史上有过空窗。"""
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.market_video(root, "2026-11-13")
+
+            stall = report.market_stall_weekdays(
+                root, date(2026, 11, 18), market_idled=False
+            )
+
+            self.assertEqual(0, stall)
+
+    def test_a_fresh_site_cannot_be_judged(self) -> None:
+        """站点上从没有过行情视频时无从判定历史，不告警。"""
+        with TemporaryDirectory() as tmp:
+            stall = report.market_stall_weekdays(
+                Path(tmp), date(2026, 11, 18), market_idled=True
+            )
+
+            self.assertEqual(0, stall)
 
 
 if __name__ == "__main__":

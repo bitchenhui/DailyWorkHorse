@@ -191,6 +191,25 @@ def run(dry_run: bool = False) -> int:
     outcome = distribute()
     results = outcome.results
 
+    # 静默断流守卫：行情源在工作日连续空跑，不能还读成干净的「今天没得发」。
+    # 判据是 xhs_video 最近一期的落款日期（详见 channels/report.py）。触发就
+    # 升级成失败：这趟运行亮红、Bark 推 timeSensitive——2026-11 那次静默
+    # 断流 10 个交易日，每天的推送都读成正常周末，没人发现。真周末的
+    # 工作日计数为 0，依旧安静收工。
+    market_idled = any(
+        item.split("（", 1)[0] == "market" for item in outcome.idle
+    )
+    stall = report.market_stall_weekdays(
+        DIST_DIR, datetime.now(CST).date(), market_idled
+    )
+    if stall >= report.STALL_ALERT_WEEKDAYS:
+        alarm = (
+            f"market（行情视频已连续 {stall} 个工作日未产出；"
+            f"若非长假，请检查 Market Flow 的运行记录）"
+        )
+        safe_print(f"  静默断流告警：{alarm}")
+        outcome.failed.append(alarm)
+
     # 先落运行记录再判成败。收尾推送在失败时也要发，而「哪个信息源没出内容、
     # 为什么」正是那条推送唯一有价值的部分；写在 raise 之后就永远写不到。
     report.write_record(

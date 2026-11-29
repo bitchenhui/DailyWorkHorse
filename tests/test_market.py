@@ -240,14 +240,15 @@ def _today() -> str:
 
 
 class TradingDayTests(unittest.TestCase):
-    """非交易日跑，接口给的是上一个交易日的完整曲线，必须识别出来。"""
+    """交易日闸门：以接口的交易日为准，不拿墙上时钟对表。"""
 
     def run_with(
         self,
         trading_date: str,
         last_clock: str = market.SESSION_CLOSE,
         after_deadline: bool = False,
-    ):
+        now: datetime | None = None,
+    ) -> market.MarketBundle:
         original_fetch = market.fetch
         original_deadline = market.DATA_DEADLINE
         original_retry = market.LAGGING_RETRY_SECONDS
@@ -266,7 +267,7 @@ class TradingDayTests(unittest.TestCase):
             "stock_outflow": [],
         }
         try:
-            return market.build_bundle()
+            return market.build_bundle(now=now)
         finally:
             market.fetch = original_fetch
             market.DATA_DEADLINE = original_deadline
@@ -315,6 +316,44 @@ class TradingDayTests(unittest.TestCase):
         """非交易日拿到的是上一交易日的**完整**曲线，时刻校验会放行。"""
         with self.assertRaises(market.NotATradingDay):
             self.run_with("1999-01-04", market.SESSION_CLOSE)
+
+    # ---- 跨本地午夜的运行（GitHub schedule 晚点 7–10 小时的常态） ----
+    # 2026-11-27 是周五、11-28 是周六。
+
+    def test_a_friday_curve_fetched_saturday_early_morning_publishes(self) -> None:
+        """周六凌晨 01:30 拿到的周五曲线，就是周五的完整片子。
+
+        该发布，并且按周五落款——晚点的运行不能因为它跨了本地午夜
+        就把本该发的片子判成「非交易日」。
+        """
+        saturday = datetime(2026, 11, 28, 1, 30, tzinfo=CST)
+
+        bundle = self.run_with("2026-11-27", now=saturday)
+
+        self.assertEqual("2026-11-27", bundle.date_text)
+        self.assertEqual("2026-11-27-market-flow", bundle.slug)
+
+    def test_a_curve_older_than_the_staleness_window_is_rejected(self) -> None:
+        """超过陈旧窗口的曲线要么是长假、要么是上游缓存卡死，不能发货。"""
+        saturday = datetime(2026, 11, 28, 1, 30, tzinfo=CST)
+
+        with self.assertRaises(market.NotATradingDay):
+            self.run_with("2026-11-20", now=saturday)
+
+    def test_a_future_trading_date_is_rejected(self) -> None:
+        """接口给不出未来的行情；晚于今天只可能是解析错乱或时钟漂移。"""
+        with self.assertRaises(market.NotATradingDay):
+            self.run_with("2999-12-31")
+
+    def test_an_incomplete_previous_day_curve_is_lagging_not_idle(self) -> None:
+        """凌晨拿到的昨日曲线若是残的，那个交易日的收盘早已过去。
+
+        这不是「还没收盘」的安静跳过——那一期本该出片，必须亮红。
+        """
+        saturday = datetime(2026, 11, 28, 1, 30, tzinfo=CST)
+
+        with self.assertRaises(market.MarketDataLagging):
+            self.run_with("2026-11-27", "14:30", now=saturday)
 
 
 class SeriesFixtureTests(unittest.TestCase):

@@ -2,19 +2,28 @@
 
 三个信息源各有各的定时任务，各自产出成稿并经 **PushPlus** 推一条微信通知：
 
-| 定时（北京时间） | 信息源 | 内容 | 去哪儿 |
-|------------------|--------|------|--------|
-| **08:00** | GitHub Trending | 近 24 小时新增 stars Top10 + 大模型中文摘要与前三深度解读 | 微信公众号长图文、小红书图卡 |
-| **15:10** | A 股主力资金流 | 25 秒竖屏视频：行业与个股的资金赛跑 | 小红书视频笔记 |
-| **20:30** | 人设主题（`persona.md`） | 每天一个主题的观点图卡：封面钩子 + 3–5 页观点 + 互动收尾 | 小红书图文笔记 |
+| 名义定时（北京时间） | 实际触发窗口（北京时间，实测） | 信息源 | 内容 | 去哪儿 |
+|----------------------|------------------------------|--------|------|--------|
+| **08:00** | 顺延数小时不等 | GitHub Trending | 近 24 小时新增 stars Top10 + 大模型中文摘要与前三深度解读 | 微信公众号长图文、小红书图卡 |
+| **15:10** | 常在次日凌晨 01:00–03:30 | A 股主力资金流 | 25 秒竖屏视频：行业与个股的资金赛跑 | 小红书视频笔记 |
+| **20:30** | 顺延数小时不等 | 人设主题（`persona.md`） | 每天一个主题的观点图卡：封面钩子 + 3–5 页观点 + 互动收尾 | 小红书图文笔记 |
 
+> ⚠️ GitHub Actions 的 `schedule` 是尽力而为，本账号实测常晚点 7–10 小时：
+> `market.yml` 的 cron `10 7 * * *`（名义 15:10）近 30 次实际都落在
+> 16:58–19:26 UTC，即**北京时间次日凌晨 00:58–03:26**。上表已按此标注。
+>
 > 行情为什么排在下午：视频画的是**当日**分钟级资金流曲线，必须等 A 股 15:00
-> 收盘，卡在 15:00 整点会丢掉尾盘集合竞价。
+> 收盘，卡在 15:00 整点会丢掉尾盘集合竞价。晚点数小时不影响——**交易日闸门
+> 以接口返回的交易日为准**：凌晨拿到的昨日完整曲线照样发布，并按那个交易日
+> 落款；陈旧超过 4 个日历日的曲线（长假或上游缓存卡死）才会被拒绝。
 >
 > 行情源只认完整交易日——曲线末点必须到 15:00（全天 240 个点，午休留空）。
 > 半天的曲线画出来和全天的一模一样、看不出是残的，所以宁可不出片。周末与
-> 收盘前手动触发都会干净跳过（运行仍算成功）；但**收盘后**曲线还不全会让
-> 这次运行失败，因为那天本该出片，静默跳过等于漏发一期还没人知道。
+> 收盘前手动触发都会干净跳过（运行仍算成功）；但**交易日**的曲线不完整会让
+> 这次运行失败，因为那天本该出片，静默跳过等于漏发一期还没人知道。另有
+> 静默断流守卫：行情视频连续 3 个工作日没有产出时，运行同样判失败并推
+> timeSensitive 级通知，避免 2026-11 那种断流 10 个交易日却每天读成
+> 「正常周末」的事故再次无声发生。
 
 两趟运行共用同一个站点：每趟先把线上已发布的内容取回来，只覆盖自己那个平台的
 目录，所以上午发的公众号成稿不会被下午这趟抹掉。总览页列的是**站点上现有什么**，
@@ -201,70 +210,72 @@ A 股资金流视频（1080×1920，约 25 秒）：
 
 两个工作流：
 
-| 工作流 | 定时（UTC） | 北京时间 | 平台 |
-|--------|-------------|----------|------|
+| 工作流 | 定时（UTC） | 名义北京时间 | 平台 |
+|--------|-------------|--------------|------|
 | `GitHub Trending` | `0 0 * * *` | 08:00 | `wechat_mp,xhs` |
 | `Market Flow` | `10 7 * * *`（备 `35 7 * * *`） | 15:10（备 15:35） | `xhs_video` |
 | `Topic` | `30 12 * * *` | 20:30 | `xhs_topic` |
 
 三者都调用同一个可复用工作流 `publish.yml`，装环境、跑测试、取回站点、生成、
-推分支的步骤只维护一份。GitHub 调度可能延迟数分钟甚至整点跳过，`Market Flow`
-另排了 15:35 的备用触发兜底；同日多跑以同内容单提交强推，无副作用。
+推分支的步骤只维护一份。GitHub 调度可能延迟数分钟甚至数小时、偶尔整点跳过
+（本账号实测 `Market Flow` 常晚点 7–10 小时，实际跑在北京时间次日凌晨）；
+`Market Flow` 另排了 15:35 的备用触发兜底，同日多跑以同内容单提交强推，
+无副作用。行情那路的交易日闸门以接口返回的交易日为准，运行晚到凌晨
+也不影响出片。
 
 `Topic` 支持手动触发并带一个 `topic` 输入框：在 GitHub App 里点开
 **Actions → Topic → Run workflow**，把今天想聊的主题填进去即可（一句话，
 留空则自动选题）。定时触发没填主题时同样走自动选题。
 
-> 待验证：东方财富的行情接口在 GitHub 托管 runner（境外 IP）上是否可达。
-> 若被限，`Market Flow` 那趟不会产出内容，但 `GitHub Trending` 完全不受影响；
-> 届时可改用自托管 runner，或把行情那路挪到本地定时任务。
+> 东方财富的行情接口在 GitHub 托管 runner（境外 IP）上**已验证可达**：
+> CI 日志里能看到真实的 `trading_date` 返回。早先担心的限流问题实测为
+> 突发限流（打快了关几分钟 IP），按当前节奏一次采集几十个请求没有问题。
 
-## 本地试跑
+## 本地试跑（macOS / Linux）
 
 ```bash
-cd D:\work\wechatInforPush
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env
+cp .env.example .env
 # 编辑 .env 填入真实值后：
-# PowerShell 临时注入环境变量再运行，或自行用 dotenv
-$env:PUSHPLUS_TOKEN="..."
-$env:LLM_API_KEY="..."
-$env:LLM_API_BASE="https://api.deepseek.com"
-$env:LLM_MODEL="deepseek-chat"
+# 临时注入环境变量再运行，或直接依赖 .env
+export PUSHPLUS_TOKEN="..."
+export LLM_API_KEY="..."
+export LLM_API_BASE="https://api.deepseek.com"
+export LLM_MODEL="deepseek-chat"
 python main.py
 ```
 
 只生成素材、不推送：
 
-```powershell
+```bash
 python main.py --dry-run
-start dist\index.html
+open dist/index.html
 ```
 
 只跑行情视频那一路（不联网调大模型，几十秒出片）：
 
-```powershell
-$env:ENABLED_PLATFORMS="xhs_video"
+```bash
+export ENABLED_PLATFORMS="xhs_video"
 python main.py --dry-run
-start dist\xhs_video\index.html
+open dist/xhs_video/index.html
 ```
 
 只跑人设主题那一路（需要 LLM key 与已填写的 persona.md）：
 
-```powershell
-$env:ENABLED_PLATFORMS="xhs_topic"
+```bash
+export ENABLED_PLATFORMS="xhs_topic"
 python main.py --dry-run --topic "今天想聊的主题"
-start dist\xhs_topic\index.html
+open dist/xhs_topic/index.html
 ```
 
 只调排版，不联网也不消耗 LLM 额度（用内置的压力测试夹具：超长仓库名、超长与超短
 摘要、缺失字段）：
 
-```powershell
+```bash
 python -m tools.preview
-start dist-preview\index.html
+open dist-preview/index.html
 ```
 
 ## 文件说明
