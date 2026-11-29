@@ -24,6 +24,7 @@ from renderers.fonts import fit_font_size, load_font, sanitize, text_width, wrap
 from renderers.theme import (
     SCRIPT_ACCENT,
     SCRIPT_ACCENT_DIM,
+    SCRIPT_ANGLE,
     SCRIPT_BG,
     SCRIPT_BODY,
     SCRIPT_INK,
@@ -34,6 +35,10 @@ from renderers.theme import (
 
 PLATFORM = "xhs_script"
 PLATFORM_LABEL = "小红书·脚本"
+
+# persona.md 没填「免责声明」时的默认文案。科技号不说「投资建议」——
+# 那是行情管线的口径，这里换成对观点负责的口气。
+DEFAULT_DISCLAIMER = "以上是我个人的实践和观点，有问题欢迎评论区指正。"
 
 WIDTH = 1080
 HEIGHT = 1440
@@ -159,40 +164,66 @@ def _cover_card(bundle: ScriptBundle, total: int) -> Image.Image:
     )
     chip_width = int(text_width(chip_text, chip_font)) + 56
     chip_height = chip_font.size + 26
-    draw.rounded_rectangle(
-        (MARGIN, 170, MARGIN + chip_width, 170 + chip_height),
-        radius=10,
-        fill=SCRIPT_PANEL,
-        outline=SCRIPT_ACCENT_DIM,
-        width=2,
-    )
-    _draw_mixed_line(draw, (MARGIN + 28, 170 + 13), chip_text, chip_font, SCRIPT_ACCENT)
 
     # 大字钩子标题：自动按字数缩放，最多 3 行。
     title = sanitize(bundle.social_title)
     title_font, title_line_height = _big_title_font(
         title, ((8, 96, 132), (13, 84, 116), (20, 72, 100))
     )
-    title_lines = wrap(title, title_font, CONTENT_WIDTH, max_lines=3)
-    y = _draw_mixed_lines(
-        draw, (MARGIN, 330), title_lines, title_font, SCRIPT_INK, title_line_height
+    title_lines = wrap(
+        title, title_font, CONTENT_WIDTH, max_lines=3, avoid_line_start=True
     )
 
-    # 切入角度一句话，小字跟在标题下面。
-    if script.angle:
-        angle_lines = wrap(sanitize(script.angle), load_font(34), CONTENT_WIDTH, max_lines=2)
-        y = _draw_mixed_lines(
-            draw, (MARGIN, y + 36), angle_lines, load_font(34), SCRIPT_BODY, 52
+    # 切入角度一句话：第二钩子，比正文亮一档。
+    angle_font = load_font(34)
+    angle_lines = (
+        wrap(
+            sanitize(script.angle), angle_font, CONTENT_WIDTH,
+            max_lines=2, avoid_line_start=True,
+        )
+        if script.angle
+        else []
+    )
+
+    # chip + 标题 + 角度是一整块，在 170–1180 之间垂直居中：块短时上下留白
+    # 对称（而不是全部堆在顶部、下半张卡空着），块长时贴顶。
+    TITLE_GAP = 64
+    ANGLE_GAP = 36
+    block_height = (
+        chip_height
+        + TITLE_GAP
+        + len(title_lines) * title_line_height
+        + (ANGLE_GAP + len(angle_lines) * 52 if angle_lines else 0)
+    )
+    top = 170 + max(0, (1180 - 170 - block_height) // 2)
+
+    draw.rounded_rectangle(
+        (MARGIN, top, MARGIN + chip_width, top + chip_height),
+        radius=10,
+        fill=SCRIPT_PANEL,
+        outline=SCRIPT_ACCENT_DIM,
+        width=2,
+    )
+    _draw_mixed_line(draw, (MARGIN + 28, top + 13), chip_text, chip_font, SCRIPT_ACCENT)
+
+    y = _draw_mixed_lines(
+        draw, (MARGIN, top + chip_height + TITLE_GAP),
+        title_lines, title_font, SCRIPT_INK, title_line_height,
+    )
+    if angle_lines:
+        _draw_mixed_lines(
+            draw, (MARGIN, y + ANGLE_GAP), angle_lines, angle_font, SCRIPT_ANGLE, 52
         )
 
-    # 一行身份小字：来自 persona「我是谁」第一句。
+    # 一行身份小字：来自 persona「我是谁」第一句。固定在 footer 上方，
+    # 作为底部锚点，与居中的标题块拉开呼吸感。
     if bundle.identity:
         identity_lines = wrap(
-            sanitize(bundle.identity), load_font(28), CONTENT_WIDTH, max_lines=1
+            sanitize(bundle.identity), load_font(28), CONTENT_WIDTH,
+            max_lines=1, avoid_line_start=True,
         )
-        identity_y = min(y + 64, 1180)
         _draw_mixed_lines(
-            draw, (MARGIN, identity_y), identity_lines, load_font(28), SCRIPT_MUTED, 40
+            draw, (MARGIN, 1240), identity_lines, load_font(28), SCRIPT_MUTED, 40
         )
 
     footer = f"{bundle.date_text} · {bundle.source_note}"
@@ -259,19 +290,22 @@ def _point_card(
 
     heading_font = load_font(60, bold=True)
     heading_lines = wrap(
-        sanitize(page["heading"]), heading_font, CONTENT_WIDTH, max_lines=HEADING_MAX_LINES
-    )
-    y = _draw_mixed_lines(
-        draw, (MARGIN, POINT_TOP_LIMIT), heading_lines, heading_font, SCRIPT_INK,
-        HEADING_LINE_HEIGHT,
+        sanitize(page["heading"]), heading_font, CONTENT_WIDTH,
+        max_lines=HEADING_MAX_LINES, avoid_line_start=True,
     )
 
     shot_path = _resolve_shot(_experience_for(bundle, page))
     if shot_path:
         # 有截图：正文压缩到上半区（少行数、小字号），下半区留给图。
+        # heading 只在这个分支画一次——无截图分支按块居中时自己画。
+        y = _draw_mixed_lines(
+            draw, (MARGIN, POINT_TOP_LIMIT), heading_lines, heading_font, SCRIPT_INK,
+            HEADING_LINE_HEIGHT,
+        )
         body_font = load_font(SHOT_BODY_FONT)
         body_lines = wrap(
-            sanitize(page["body"]), body_font, CONTENT_WIDTH, max_lines=SHOT_BODY_MAX_LINES
+            sanitize(page["body"]), body_font, CONTENT_WIDTH,
+            max_lines=SHOT_BODY_MAX_LINES, avoid_line_start=True,
         )
         y = _draw_mixed_lines(
             draw, (MARGIN, y + HEADING_BODY_GAP), body_lines, body_font, SCRIPT_BODY,
@@ -282,7 +316,8 @@ def _point_card(
         # 没截图：正文放大排版，在上下界之间居中；不画占位框。
         body_font = load_font(PLAIN_BODY_FONT)
         body_lines = wrap(
-            sanitize(page["body"]), body_font, CONTENT_WIDTH, max_lines=PLAIN_BODY_MAX_LINES
+            sanitize(page["body"]), body_font, CONTENT_WIDTH,
+            max_lines=PLAIN_BODY_MAX_LINES, avoid_line_start=True,
         )
         block_height = (
             len(heading_lines) * HEADING_LINE_HEIGHT
@@ -321,24 +356,32 @@ def _closing_card(bundle: ScriptBundle, total: int) -> Image.Image:
     closing_font, closing_line_height = _big_title_font(
         closing, ((12, 80, 112), (20, 68, 96), (30, 58, 84))
     )
-    closing_lines = wrap(closing, closing_font, CONTENT_WIDTH, max_lines=3)
+    closing_lines = wrap(
+        closing, closing_font, CONTENT_WIDTH, max_lines=3, avoid_line_start=True
+    )
     y = _draw_mixed_lines(
         draw, (MARGIN, 380), closing_lines, closing_font, SCRIPT_INK, closing_line_height
     )
     draw.text((MARGIN, y + 64), "评论区聊聊你的情况", font=load_font(34, bold=True),
               fill=SCRIPT_MUTED)
 
-    if bundle.disclaimer:
-        y = 1240
-        for line in wrap(
-            sanitize(bundle.disclaimer), load_font(26), CONTENT_WIDTH, max_lines=2
-        ):
-            draw.text((MARGIN, y), line, font=load_font(26), fill=SCRIPT_MUTED)
-            y += 40
-    else:
-        draw.text((MARGIN, 1240), bundle.date_text, font=load_font(26), fill=SCRIPT_MUTED)
+    # persona 没写免责声明就用本栏目的默认文案，别落到日期上——
+    # 收尾卡常驻一句「对观点负责」，读者信任感比省这一行重要。
+    disclaimer = bundle.disclaimer or DEFAULT_DISCLAIMER
+    y = 1240
+    for line in wrap(
+        sanitize(disclaimer), load_font(26), CONTENT_WIDTH,
+        max_lines=2, avoid_line_start=True,
+    ):
+        draw.text((MARGIN, y), line, font=load_font(26), fill=SCRIPT_MUTED)
+        y += 40
     _page_number(draw, total, total)
     return image
+
+
+def effective_disclaimer(bundle: ScriptBundle) -> str:
+    """实际使用的免责声明：persona 优先，缺省用本栏目默认文案。"""
+    return bundle.disclaimer or DEFAULT_DISCLAIMER
 
 
 def build_note_body(bundle: ScriptBundle) -> str:
@@ -355,8 +398,9 @@ def build_note_body(bundle: ScriptBundle) -> str:
         lines.append("")
     if script.closing:
         lines.extend([f"💬 {script.closing}", ""])
-    if bundle.disclaimer:
-        lines.append(bundle.disclaimer)
+    disclaimer = effective_disclaimer(bundle)
+    if disclaimer:
+        lines.append(disclaimer)
     return "\n".join(lines).strip()
 
 

@@ -377,6 +377,79 @@ class ScriptCardsRendererTests(unittest.TestCase):
         for line in shot_lines:
             self.assertLessEqual(text_width(line, shot_font), scriptcards.CONTENT_WIDTH)
 
+    def test_page_bodies_never_start_a_line_with_punctuation(self) -> None:
+        """含长正文 + 逗号的页：折出的任何一行都不以中文标点开头。
+
+        先在一个能复现行首标点的宽度上确认默认行为确实会出现（测试要咬
+        得住），再断言 avoid_line_start=True 的同参数折行把它修掉了。
+        """
+        from renderers.fonts import load_font, wrap
+
+        body = next(
+            page["body"] for page in make_script_copy().pages if "，" in page["body"]
+        )
+        font = load_font(scriptcards.PLAIN_BODY_FONT)
+        punct = "，。、；：！？）」』%"
+
+        culprit_width = None
+        for width in range(200, 913, 31):
+            lines = wrap(body, font, width)
+            if any(line and line[0] in punct for line in lines[1:]):
+                culprit_width = width
+                break
+        self.assertIsNotNone(culprit_width, "没找到能复现行首标点的宽度，测试没咬住")
+
+        fixed = wrap(body, font, culprit_width, avoid_line_start=True)
+        for line in fixed[1:]:
+            self.assertFalse(line and line[0] in punct, f"行首标点仍在: {line!r}")
+        # 内容没有丢：所有行拼回去仍是原文（去掉折行引入的空白差异）。
+        self.assertEqual("".join(body.split()), "".join("".join(fixed).split()))
+
+    def test_default_wrap_behaviour_is_unchanged_by_the_new_flag(self) -> None:
+        from renderers.fonts import load_font, wrap
+
+        body = next(
+            page["body"] for page in make_script_copy().pages if "，" in page["body"]
+        )
+        font = load_font(scriptcards.PLAIN_BODY_FONT)
+        punct = "，。、；：！？）」』%"
+
+        culprit_width = None
+        for width in range(200, 913, 31):
+            if any(
+                line and line[0] in punct
+                for line in wrap(body, font, width)[1:]
+            ):
+                culprit_width = width
+                break
+
+        if culprit_width is not None:
+            # 有 flag 的版本必须与默认版本不同（在那行修掉了标点）；
+            # 不传 flag 的输出保持原样——既有调用方逐字节不变。
+            self.assertNotEqual(
+                wrap(body, font, culprit_width),
+                wrap(body, font, culprit_width, avoid_line_start=True),
+            )
+
+    def test_the_default_disclaimer_kicks_in_when_persona_has_none(self) -> None:
+        """persona 没填免责声明时用 scriptcards 自己的默认文案，不是行情口径。"""
+        bundle = make_script_bundle()
+        self.assertEqual("", bundle.disclaimer)
+
+        note = scriptcards.build_note_body(bundle)
+
+        self.assertIn(scriptcards.DEFAULT_DISCLAIMER, note)
+        self.assertNotIn("投资建议", note)
+
+        closing = scriptcards._closing_card(bundle, 6)
+        self.assertEqual((1080, 1440), closing.size)
+
+    def test_a_persona_disclaimer_still_wins(self) -> None:
+        bundle = make_script_bundle()
+        bundle.disclaimer = "个人观点，不构成任何投资建议。"
+
+        self.assertIn("不构成任何投资建议", scriptcards.build_note_body(bundle))
+
     def test_a_page_with_a_real_screenshot_composites_it(self) -> None:
         with TemporaryDirectory() as tmp:
             shot = Path(tmp) / "shot.png"

@@ -108,8 +108,15 @@ def wrap(
     font: ImageFont.ImageFont,
     max_width: float,
     max_lines: int | None = None,
+    avoid_line_start: bool = False,
 ) -> list[str]:
-    """按像素宽度折行，超出 ``max_lines`` 时在末行加省略号。"""
+    """按像素宽度折行，超出 ``max_lines`` 时在末行加省略号。
+
+    ``avoid_line_start=True`` 时避免折出的行以中文标点（，。、；：！？）」』%
+    等）开头：行首是这类标点就把上一行末尾一个字符挪下来；挪下来会超宽的
+    话改为把标点挤回上一行末尾——上一行因此超宽一个标点的宽度是可接受的，
+    悬挂标点比行首标点好看。默认 False，既有调用方的折行结果逐字节不变。
+    """
     lines: list[str] = []
     current = ""
     for token in _tokenize(sanitize(text)):
@@ -133,6 +140,9 @@ def wrap(
     if current.strip():
         lines.append(current.rstrip())
 
+    if avoid_line_start:
+        _avoid_punct_line_starts(lines, font, max_width)
+
     if max_lines is not None and len(lines) > max_lines:
         lines = lines[:max_lines]
         last = lines[-1]
@@ -140,6 +150,32 @@ def wrap(
             last = last[:-1]
         lines[-1] = last + "…"
     return lines
+
+
+# 行首不该出现的标点：悬挂在上一行末尾比顶在行首好看。
+_LINE_START_PUNCT = "，。、；：！？）」』%"
+
+
+def _avoid_punct_line_starts(
+    lines: list[str], font: ImageFont.ImageFont, max_width: float
+) -> None:
+    """就地修正行首标点，见 ``wrap`` 的 ``avoid_line_start``。"""
+    for index in range(1, len(lines)):
+        line = lines[index]
+        if not line or line[0] not in _LINE_START_PUNCT:
+            continue
+        previous = lines[index - 1]
+        if not previous:
+            continue
+        moved = previous[-1] + line
+        if previous[-1] not in _LINE_START_PUNCT and text_width(moved, font) <= max_width:
+            # 上一行末尾一个字符挪下来，行首标点随之有了陪伴。
+            lines[index - 1] = previous[:-1]
+            lines[index] = moved
+        else:
+            # 挪不动就把标点挤回上一行末尾，允许上一行超宽一个标点的宽度。
+            lines[index - 1] = previous + line[0]
+            lines[index] = line[1:]
 
 
 def fit_font_size(

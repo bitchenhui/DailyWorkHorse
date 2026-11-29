@@ -46,6 +46,7 @@ SCRIPT_BG = "#0d1220"
 SCRIPT_PANEL = "#182136"
 SCRIPT_INK = "#eaf6f2"
 SCRIPT_BODY = "#aebfc4"
+SCRIPT_ANGLE = "#d8e9e2"   # 封面切入角度行：第二钩子，比正文亮一档
 SCRIPT_MUTED = "#5c6d80"
 SCRIPT_ACCENT = "#22e6a6"
 SCRIPT_ACCENT_DIM = "#0f6f57"

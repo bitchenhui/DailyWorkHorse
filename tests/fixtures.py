@@ -149,7 +149,11 @@ def make_experience(screenshot: str = "") -> Experience:
 
 
 def make_script_bundle(screenshot: str = "") -> ScriptBundle:
-    """一期爆点脚本图文：4 页观点（页 3 引用素材），代表性长度。"""
+    """一期爆点脚本图文：4 页观点（页 3 引用素材），代表性长度。
+
+    ``disclaimer`` 留空，与真实 persona.md 一致——渲染层会落到
+    scriptcards 自己的默认文案上，preview 才能审到真实收尾卡。
+    """
     copy = make_script_copy()
     return ScriptBundle(
         slug="2026-11-29-xhs-script",
@@ -161,7 +165,7 @@ def make_script_bundle(screenshot: str = "") -> ScriptBundle:
         script=copy,
         experiences=[make_experience(screenshot)],
         identity="视频编解码算法工程师，做了 6 年的点播/直播/RTC 画质和 QoS 优化。",
-        disclaimer="以上是我个人经验和观点，不构成任何投资建议。",
+        disclaimer="",
         source_note="热点扫描",
     )
 
