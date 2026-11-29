@@ -166,6 +166,30 @@ class IdleVsBrokenTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             pipeline.run(dry_run=True)
 
+    def test_a_silent_market_stall_fails_the_run(self) -> None:
+        """工作日连续空跑的静默断流不能读成干净的空跑。
+
+        2026-11 的事故形状：xhs_video 的 meta.json 卡在 11-13，之后每个
+        工作日都空跑，每天的推送却都读成「今天没有可发布的内容」。
+        meta 写一个足够老的日期，任何一天跑这条测试都会触发。
+        """
+        from channels import report
+
+        self._market_feed(market.NotATradingDay("接口给到的是 2020-01-01 的行情"))
+        video_dir = pipeline.DIST_DIR / "xhs_video"
+        video_dir.mkdir(parents=True, exist_ok=True)
+        (video_dir / "meta.json").write_text(
+            '{"platform": "xhs_video", "date": "2020-01-01"}', encoding="utf-8"
+        )
+
+        with self.assertRaises(RuntimeError):
+            pipeline.run(dry_run=True)
+
+        record = report.read_record(pipeline.DIST_DIR)
+        self.assertTrue(
+            record and any("未产出" in item for item in record["failed"])
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,9 +11,61 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 RECORD = "last-run.json"
+
+# 静默断流守卫：行情视频连续多少个**工作日**没有产出就告警。
+# 真周末不算——周末本来就没片子；工作日连续空跑只可能是长假或故障，
+# 两者都值得一条失败级的通知（2026-11 曾静默断流 10 个交易日没人发现，
+# 每天的推送都读成「今天没有可发布的内容」）。
+STALL_ALERT_WEEKDAYS = 3
+MARKET_VIDEO_DIR = "xhs_video"
+
+
+def _last_market_video_date(root: Path) -> date | None:
+    """行情视频最近一期的落款日期（总览页扫描的就是这份 meta.json）。
+
+    文件不存在（站点还没有过行情视频）或读坏了都返回 None，由调用方
+    按「从未发布」处理。
+    """
+    try:
+        meta = json.loads(
+            (root / MARKET_VIDEO_DIR / "meta.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+    try:
+        return date.fromisoformat(str((meta or {}).get("date") or ""))
+    except ValueError:
+        return None
+
+
+def _weekdays_between(start: date, end: date) -> int:
+    """(start, end] 闭区间内的工作日数。"""
+    count = 0
+    current = start + timedelta(days=1)
+    while current <= end:
+        if current.weekday() < 5:
+            count += 1
+        current += timedelta(days=1)
+    return count
+
+
+def market_stall_weekdays(root: Path, today: date, market_idled: bool) -> int:
+    """行情源已经连续多少个工作日没有产出（今天算在内）。
+
+    判据是工作日本该出片：从最近一期视频的落款日到今天的工作日数，
+    就是「应有产出却空跑」的天数。今天行情源有产出（或根本没启用）、
+    以及站点上从来没有过行情视频（无从判定历史）时返回 0。
+    """
+    if not market_idled:
+        return 0
+    last = _last_market_video_date(root)
+    if last is None or last >= today:
+        return 0
+    return _weekdays_between(last, today)
 
 
 def write_record(
