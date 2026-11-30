@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime
 from pathlib import Path
 
+from core import llm
 from core.config import CST, DIST_DIR
 from core.console import safe_print
 from core.models import Experience, ScriptBundle
@@ -48,6 +50,14 @@ def script_file_override() -> str:
     return os.environ.get(SCRIPT_FILE_ENV, "").strip()
 
 
+def cover_identity(persona: str) -> str:
+    """封面身份小字：「封面身份」小节（可选，一行、≤30 字）有实值就用它，
+    否则沿用「我是谁」第一句。「我是谁」整句常超长，在封面上会被截成
+    「…」，短句才是这个位置的本来用途。"""
+    explicit = first_line(extract_section(persona, "封面身份"))
+    return explicit or first_line(extract_section(persona, "我是谁"))
+
+
 def build_script_bundle() -> ScriptBundle:
     script_file = script_file_override()
     if script_file:
@@ -56,7 +66,7 @@ def build_script_bundle() -> ScriptBundle:
 
     safe_print("加载人设 …")
     persona = load_persona()
-    identity = first_line(extract_section(persona, "我是谁"))
+    identity = cover_identity(persona)
     disclaimer = " ".join(extract_section(persona, "免责声明").split())
 
     safe_print("加载亲身经历素材库 …")
@@ -77,9 +87,16 @@ def build_script_bundle() -> ScriptBundle:
         safe_print(f"本期脚本将避开上一期主题：{avoid}")
 
     safe_print("生成爆点脚本 …")
+    started = time.monotonic()
     copy = script_enricher.generate(
         persona=persona, hot_fuel=hot_fuel, experiences=experiences, avoid=avoid
     )
+    # 耗时与 completion tokens（generate 内部可能重试，tokens 是最后一次
+    # 响应的）：拿到这两个数，才好判断要不要用 LLM_THINKING=off 关思考。
+    elapsed = time.monotonic() - started
+    tokens = llm.last_completion_tokens
+    usage_note = f"，completion tokens {tokens}" if tokens is not None else ""
+    safe_print(f"  脚本生成完成：耗时 {elapsed:.0f}s{usage_note}")
 
     date_text = datetime.now(CST).strftime("%Y-%m-%d")
     return ScriptBundle(
@@ -182,7 +199,7 @@ def bundle_from_script_data(
         tags=copy.tags,
         script=copy,
         experiences=experiences,
-        identity=first_line(extract_section(persona, "我是谁")),
+        identity=cover_identity(persona),
         disclaimer=" ".join(extract_section(persona, "免责声明").split()),
         source_note=str(data.get("source_note") or "本地重渲染"),
         topic_override=str(data.get("topic_override") or ""),

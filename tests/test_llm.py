@@ -208,5 +208,157 @@ class QuotaExhaustedTests(unittest.TestCase):
         self.assertEqual(1, sleep.call_count)
 
 
+class TimeoutEnvTests(unittest.TestCase):
+    """LLM_TIMEOUT（秒，正整数）：生效；非法值回退 120 并提示；不设走默认。"""
+
+    _ENV = {
+        "LLM_API_KEY": "test-key",
+        "LLM_API_BASE": "https://api.example.com",
+        "LLM_MODEL": "test-model",
+    }
+
+    def _complete_with_env(self, extra: dict) -> tuple[list, list]:
+        timeouts: list = []
+        prints: list = []
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            timeouts.append(timeout)
+            return _response(200)
+
+        env = dict(self._ENV)
+        env.update(extra)
+        with patch.dict("os.environ", env):
+            with patch.object(llm.requests, "post", side_effect=fake_post):
+                with patch.object(llm, "safe_print", side_effect=prints.append):
+                    llm.complete("system", "user")
+        return timeouts, prints
+
+    def test_llm_timeout_is_honoured(self) -> None:
+        timeouts, prints = self._complete_with_env({"LLM_TIMEOUT": "300"})
+
+        self.assertEqual([300], timeouts)
+        self.assertEqual([], prints)
+
+    def test_unset_timeout_uses_the_default(self) -> None:
+        timeouts, prints = self._complete_with_env({"LLM_TIMEOUT": ""})
+
+        self.assertEqual([llm.DEFAULT_TIMEOUT_SECONDS], timeouts)
+        self.assertEqual([], prints)
+
+    def test_invalid_timeout_falls_back_with_a_note(self) -> None:
+        """非正整数（含小数、负数、乱串）都回退 120，且说一句人话。"""
+        for bad in ("abc", "-5", "0", "12.5"):
+            with self.subTest(bad=bad):
+                timeouts, prints = self._complete_with_env({"LLM_TIMEOUT": bad})
+
+                self.assertEqual([llm.DEFAULT_TIMEOUT_SECONDS], timeouts)
+                self.assertTrue(
+                    any("LLM_TIMEOUT" in str(note) for note in prints), prints
+                )
+
+
+class ThinkingEnvTests(unittest.TestCase):
+    """LLM_THINKING=off 只对 OpenAI 兼容分支加 thinking 字段；其他值不加。"""
+
+    _ENV = {
+        "LLM_API_KEY": "test-key",
+        "LLM_API_BASE": "https://api.example.com",
+        "LLM_MODEL": "test-model",
+    }
+
+    def _request_body(
+        self, extra: dict, base: str = "https://api.example.com", anthropic: bool = False
+    ) -> dict:
+        bodies: list = []
+        response = _response(200)
+        if anthropic:
+            response.json.return_value = {"content": [{"type": "text", "text": "好的"}]}
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            bodies.append(json)
+            return response
+
+        env = dict(self._ENV)
+        env["LLM_API_BASE"] = base
+        env.update(extra)
+        with patch.dict("os.environ", env):
+            with patch.object(llm.requests, "post", side_effect=fake_post):
+                llm.complete("system", "user")
+        return bodies[0]
+
+    def test_off_adds_the_zhipu_thinking_flag(self) -> None:
+        body = self._request_body({"LLM_THINKING": "off"})
+
+        self.assertEqual({"type": "disabled"}, body["thinking"])
+
+    def test_unset_or_other_values_keep_the_body_unchanged(self) -> None:
+        for value in ("", "on", "disabled"):
+            with self.subTest(value=value):
+                body = self._request_body({"LLM_THINKING": value})
+
+                self.assertNotIn("thinking", body)
+
+    def test_the_anthropic_branch_is_untouched(self) -> None:
+        """Anthropic 分支不加任何字段，与 LLM_THINKING 的值无关。"""
+        for value in ("off", ""):
+            with self.subTest(value=value):
+                body = self._request_body(
+                    {"LLM_THINKING": value},
+                    base="https://api.minimaxi.com/anthropic",
+                    anthropic=True,
+                )
+
+                self.assertNotIn("thinking", body)
+
+
+class CompletionTokensTests(unittest.TestCase):
+    """complete() 顺手记录最近一次响应的 completion tokens，拿不到是 None。"""
+
+    _ENV = {
+        "LLM_API_KEY": "test-key",
+        "LLM_API_BASE": "https://api.example.com",
+        "LLM_MODEL": "test-model",
+    }
+
+    def _complete_with_payload(self, payload: dict, base: str) -> None:
+        response = _response(200)
+        response.json.return_value = payload
+        env = dict(self._ENV)
+        env["LLM_API_BASE"] = base
+        with patch.dict("os.environ", env):
+            with patch.object(llm.requests, "post", return_value=response):
+                llm.complete("system", "user")
+
+    def test_openai_usage_is_recorded(self) -> None:
+        self._complete_with_payload(
+            {
+                "choices": [{"message": {"content": "好的"}}],
+                "usage": {"completion_tokens": 17000},
+            },
+            base="https://api.example.com",
+        )
+
+        self.assertEqual(17000, llm.last_completion_tokens)
+
+    def test_anthropic_usage_is_recorded(self) -> None:
+        self._complete_with_payload(
+            {
+                "content": [{"type": "text", "text": "好的"}],
+                "usage": {"output_tokens": 42},
+            },
+            base="https://api.minimaxi.com/anthropic",
+        )
+
+        self.assertEqual(42, llm.last_completion_tokens)
+
+    def test_missing_usage_is_none(self) -> None:
+        self._complete_with_payload(
+            {"choices": [{"message": {"content": "好的"}}]},
+            base="https://api.example.com",
+        )
+
+        self.assertIsNone(llm.last_completion_tokens)
+
+
 if __name__ == "__main__":
     unittest.main()
