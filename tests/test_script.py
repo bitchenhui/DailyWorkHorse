@@ -760,5 +760,21 @@ class CoverIdentityTests(unittest.TestCase):
         self.assertEqual(self._COVER, rebuilt.identity)
 
 
+class ConfirmedConclusionTests(unittest.TestCase):
+    """主人已确认的结论不再挂「待主人确认」的尾巴。"""
+
+    def test_orchestration_conclusion_is_settled(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        entry = next(
+            exp
+            for exp in load_experiences(root / "experiences.md")
+            if exp["id"] == "orca-multi-agent-orchestration"
+        )
+
+        self.assertIn("调度层", entry["教训或结论"])
+        self.assertNotIn("黄蓉归纳", entry["教训或结论"])
+        self.assertNotIn("待主人确认", entry["教训或结论"])
+
+
 if __name__ == "__main__":
     unittest.main()

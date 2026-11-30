@@ -114,7 +114,7 @@ id: orca-multi-agent-orchestration
 场景: 手里 coding plan 越来越多，问题变成「怎么充分发挥每一个 agent 和模型的能力来完成算法优化和工作流设计」；之前用过几个个人助理 bot（Grok bot、dots）
 做了什么: 开始接触 Orca，用 Orca + CC Switch 把所有模型和 agent 能力编排到一起
 结果: Grok bot、dots 的体验都没有 Orca 的 bots 好用；Orca 的工作流编排天生适合多 agent 和多模型的使用；Orca + CC Switch 可以把所有模型和 agent 能力都用到，还完美支持手机远程
-教训或结论: 多 agent 的关键不是再多一个模型，而是有一个能把它们编排起来的调度层（黄蓉归纳，待主人确认）
+教训或结论: 多 agent 的关键不是再多一个模型，而是有一个能把它们编排起来的调度层
 截图:
 标签: Orca, 多agent, 编排, Grok bot, dots, 手机远程
 status: ok
