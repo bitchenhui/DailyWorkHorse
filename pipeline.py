@@ -11,6 +11,7 @@ from typing import Callable
 from channels import pushplus, report
 from channels.base import Channel, DeliveryResult
 from channels.bundle import BundleChannel
+from channels.ghpages import publish_to_gh_pages
 from channels.overview import write_overview
 from core.config import (
     CST,
@@ -192,7 +193,7 @@ def _draft_link_card(draft_url: str) -> str:
     )
 
 
-def run(dry_run: bool = False) -> int:
+def run(dry_run: bool = False, publish: bool = False) -> int:
     outcome = distribute()
     results = outcome.results
 
@@ -249,10 +250,19 @@ def run(dry_run: bool = False) -> int:
         safe_print("--dry-run：跳过微信推送")
         return 0
 
-    safe_print("推送到微信 …")
-    push_content = notification_body(results)
-    draft_url = os.environ.get("PUBLIC_DRAFT_URL", "").strip()
-    if draft_url:
-        push_content += _draft_link_card(draft_url)
-    pushplus.send(notification_title(results), push_content)
+    if os.environ.get("PUSHPLUS_TOKEN", "").strip():
+        safe_print("推送到微信 …")
+        push_content = notification_body(results)
+        draft_url = os.environ.get("PUBLIC_DRAFT_URL", "").strip()
+        if draft_url:
+            push_content += _draft_link_card(draft_url)
+        pushplus.send(notification_title(results), push_content)
+    else:
+        # 本地没配 token 是常态而不是配置错误：跳过推送并提示，别把整趟
+        # 运行拖成退出码 1（CI 里 secrets 齐全，仍按原样发送）。真配了
+        # token 但发送失败，照旧报错——那是故障，不是缺配置。
+        safe_print("未配置 PUSHPLUS_TOKEN：跳过微信推送（本地运行）")
+
+    if publish:
+        publish_to_gh_pages(DIST_DIR, [item.platform for item in results])
     return 0

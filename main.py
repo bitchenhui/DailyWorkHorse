@@ -17,9 +17,15 @@ from core.config import load_dotenv
 load_dotenv()
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="每日内容分发")
     parser.add_argument("--dry-run", action="store_true", help="跳过微信推送")
+    parser.add_argument(
+        "--publish",
+        action="store_true",
+        help="渲染完成后在本地执行与 publish.yml 等价的 gh-pages 发布"
+        "（取回线上站点 → 只覆盖本次平台目录 → 单提交强推）；与 --dry-run 互斥",
+    )
     parser.add_argument(
         "--topic",
         default="",
@@ -36,7 +42,16 @@ def main() -> int:
         default="",
         help="临时指定启用哪些平台（逗号分隔），等价于设置 ENABLED_PLATFORMS",
     )
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
     args = parser.parse_args()
+
+    if args.dry_run and args.publish:
+        # 发布本身就是完整运行的收尾，半途而废的 dry-run 没有可发布的语义。
+        parser.error("--publish 与 --dry-run 互斥：本地发布要真跑完整管线")
 
     if args.platforms.strip():
         os.environ["ENABLED_PLATFORMS"] = args.platforms.strip()
@@ -47,6 +62,10 @@ def main() -> int:
         os.environ["SCRIPT_FILE"] = args.script_file.strip()
     if args.topic.strip():
         os.environ["TOPIC_OVERRIDE"] = args.topic.strip()
+    if args.publish:
+        # 互斥已在上面拦下，这里 dry_run 必为 False。
+        return pipeline.run(dry_run=False, publish=True)
+    # 不带 --publish 时保持原有调用形状（publish 默认 False）。
     return pipeline.run(dry_run=args.dry_run)
 
 
