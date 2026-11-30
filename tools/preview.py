@@ -127,8 +127,9 @@ def main() -> int:
     delivered = channel.deliver(topic_bundle, result)
     print(f"  {result.platform_label}: {delivered.detail}")
 
-    # 爆点脚本：一条夹具覆盖三种压力情况——超长标题（封面）、无截图的
-    # 观点页、有截图的观点页（假 terminal 截图临时生成，嵌进卡片后即弃）。
+    # 爆点脚本（攻略形态）：夹具覆盖全部 5 种卡型——超长标题封面（带
+    # cover_image）、观点页、steps / table / checklist 各一页、screenshot
+    # 页（页级 image 优先用临时生成的假 terminal 截图，素材截图兜底）。
     from tests.fixtures import make_script_bundle
 
     script_bundle = make_script_bundle()
@@ -136,11 +137,49 @@ def main() -> int:
         "一个明显超出小红书二十字标题上限的超长钩子标题句子，用来压测封面折行"
     )
     script_bundle.alt_titles = [t["text"] for t in script_bundle.script.titles]
+    pages = script_bundle.script.pages
+    pages[1]["type"] = "steps"
+    pages[1]["body"] = "复现我上周的完整流程，四步，命令都能直接抄。"
+    pages[1]["steps"] = [
+        "把 2000 个素材挑 10 个放进 tests/ 目录",
+        "让 Claude 写 ffmpeg 脚本，明确要求逐个文件循环",
+        "先跑 10 个文件样本，人工看报错",
+        "全量放跑前加 --stats 验证失败率",
+    ]
+    pages[2]["type"] = "screenshot"
+    pages[2]["body"] = "42% 失败的那次真实终端输出，错误都指向同一个 shell 引号。"
+    pages[3]["type"] = "table"
+    pages[3]["body"] = "同一批素材，两种放跑方式的对照。"
+    pages[3]["table"] = {
+        "columns": ["放跑方式", "失败率", "排查耗时"],
+        "rows": [
+            ["直接全量", "42%", "半天"],
+            ["先试 10 个", "0%", "10 分钟"],
+            ["加样本再全量", "0%", "15 分钟"],
+        ],
+    }
+    pages.append(
+        {
+            "heading": "照着抄的检查清单",
+            "body": "把 agent 写的脚本放全量前，过一遍这四条。",
+            "visual_hint": "checklist 卡",
+            "experience_id": None,
+            "type": "checklist",
+            "items": [
+                "样本集：先挑 10 个文件试跑",
+                "报错归因：看是不是同一类错误",
+                "加 --dry-run 模式验证",
+                "全量放跑前备好回滚命令",
+            ],
+        }
+    )
     from tempfile import TemporaryDirectory
 
     with TemporaryDirectory() as tmp:
         shot = _make_fake_screenshot(Path(tmp) / "shot.png")
+        pages[2]["image"] = str(shot)
         script_bundle.experiences[0]["截图"] = str(shot)
+        script_bundle.script.cover_image = str(shot)
         result = scriptcards.render(script_bundle)
         delivered = channel.deliver(script_bundle, result)
         print(f"  {result.platform_label}: {delivered.detail}")

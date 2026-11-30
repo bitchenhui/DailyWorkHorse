@@ -30,6 +30,7 @@ from sources.persona import extract_section, first_line, load_persona, previous_
 PLATFORM = "xhs_script"
 FUEL_LIMIT = 8
 SCRIPT_FILE_ENV = "SCRIPT_FILE"
+EXTRA_NUMBERS_ENV = "SCRIPT_EXTRA_NUMBERS"
 
 
 def resolve_topic() -> tuple[str, str]:
@@ -89,7 +90,12 @@ def build_script_bundle() -> ScriptBundle:
     safe_print("生成爆点脚本 …")
     started = time.monotonic()
     copy = script_enricher.generate(
-        persona=persona, hot_fuel=hot_fuel, experiences=experiences, avoid=avoid
+        persona=persona,
+        hot_fuel=hot_fuel,
+        experiences=experiences,
+        avoid=avoid,
+        # 主人给定的补充数字（数字纪律白名单），不给就是空串。
+        extra_numbers=os.environ.get(EXTRA_NUMBERS_ENV, "").strip(),
     )
     # 耗时与 completion tokens（generate 内部可能重试，tokens 是最后一次
     # 响应的）：拿到这两个数，才好判断要不要用 LLM_THINKING=off 关思考。

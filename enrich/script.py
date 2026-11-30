@@ -1,19 +1,26 @@
-"""生成一期「爆点脚本」：1 个 AI 热点 × 0–1 条亲身经历，组合成图文脚本。
+"""生成一期「爆点脚本」：1 个 AI 热点 × 0–1 条亲身经历，组合成攻略图文。
 
 与 ``enrich/topic.py`` 同样的纪律：两次尝试失败即抛错，不做无人设兜底。
 区别在选题的根——主题管线从人设池子里定题，这条从**当天热点**里找切入
 角度，再从素材库里挑一条真实经历做「我试过」的支点：热点给流量，
 亲身经历给可信度，两个都来自仓库外的真实输入，缺哪个都不许编。
+
+第一期复盘的结论写进了 prompt：文案注水没干货、图全是文字，不符合小红书
+爆款标准。所以脚本从「观点卡」升级成「攻略」——**每页必须带一个具体物**
+（工具名 / 命令 / 数字 / 步骤 / 截图 / 对比表），渲染层也据此新增 4 种
+卡型，截图为主、字为辅。
 """
 
 from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from core import llm
+from core.config import PROJECT_ROOT
 from core.console import safe_print
-from core.models import Experience, ScriptCopy, ScriptPage, TitleCandidate
+from core.models import Experience, ScriptCopy, ScriptPage, ScriptTable, TitleCandidate
 from enrich.social import clean_tags, fit_title
 
 HEADING_LIMIT = 18
@@ -22,36 +29,84 @@ BODY_MIN = 20
 MIN_PAGES, MAX_PAGES = 3, 5
 TITLE_FORMULAS = ("数字", "反常识", "对照", "身份代入", "损失规避")
 
+# 攻略形态的页类型。旧 script.json 没有 type 字段，一律按 point 处理。
+PAGE_TYPES = ("point", "screenshot", "table", "steps", "checklist")
+
+ANGLE_LIMIT = 50           # 封面 angle 块只有两行容量
+TABLE_MIN_COLUMNS, TABLE_MAX_COLUMNS = 2, 4
+TABLE_MIN_ROWS, TABLE_MAX_ROWS = 3, 6
+TABLE_CELL_LIMIT = 14
+STEPS_MIN, STEPS_MAX = 3, 5
+STEP_LIMIT = 40
+ITEMS_MIN, ITEMS_MAX = 3, 5
+ITEM_LIMIT = 30
+
+# 各卡型正文的字数上限（prompt 里同款约束，解析层兜底截断）。
+BODY_MAX_BY_TYPE = {
+    "point": 130,
+    "screenshot": 60,   # 图下说明只有 2–3 行
+    "table": 40,        # 表格自己承载信息，正文只做引导
+    "steps": 60,
+    "checklist": 60,
+}
+
 SYSTEM_PROMPT = (
-    "你是一位中文自媒体写手，为小红书写一期「爆点脚本」图文："
-    "从当天 AI 热点里找一个切入点，结合主人的亲身经历，写成观点图卡。\\n"
+    "你是一位中文自媒体写手，为小红书写一期「爆点攻略」图文："
+    "从当天 AI 热点里找一个切入点，结合主人的亲身经历，写成能照着做的攻略。\\n"
+    "这是攻略不是观点文：**每一页必须带一个具体物**——工具名、命令、数字、"
+    "步骤、截图或对比表；禁止纯观点页。写完自检：没有具体物的页删掉重写。\\n"
     "要求：\\n"
     "1. 必须选 **1 个热点 × 0–1 条素材库条目** 作为组合；素材库为空时"
     "允许只用热点，此时 experience_id 置 null，且**不得编造亲身经历**\\n"
-    "2. topic：本期脚本的一句话主题；angle：切入角度的一句话表述"
-    "（为什么从这个热点切入、对读者意味着什么）\\n"
+    f"2. topic：本期脚本的一句话主题；angle：切入角度的一句话表述"
+    "（为什么从这个热点切入、对读者意味着什么），不超过 "
+    f"{ANGLE_LIMIT} 字（封面只有两行容量）\\n"
     "3. hot_ref：所选热点的标题，**原样照抄**输入里的热点标题\\n"
     "4. experience_id：所选素材条目的 id，或 null；引用了素材的那一页"
     "在 pages 里也带上相同的 experience_id\\n"
-    "5. titles：3 个标题候选，每个 10–20 字（含标点），完整通顺的短句，"
+    "5. cover_image：封面配图路径，仅当主人给定或素材截图适合当封面时填"
+    "（相对仓库的路径，如 assets/screenshots/xxx.png），没有就置 null\\n"
+    "6. titles：3 个标题候选，每个 10–20 字（含标点），完整通顺的短句，"
     "有具体信息量；不堆砌 emoji，不用「震惊」「速看」这类标题党用语；"
     "formula 从这些里选：数字｜反常识｜对照｜身份代入｜损失规避\\n"
-    f"6. hook：开场导语 40–60 字，口语但不浮夸，把读者带进话题\\n"
-    f"7. pages：{MIN_PAGES}–{MAX_PAGES} 页，按递进排列；heading 不超过 "
-    f"{HEADING_LIMIT} 字，body 60–130 字——口语化、有具体信息或例子；"
-    f"visual_hint 不超过 {VISUAL_HINT_LIMIT} 字，给制卡用的视觉提示"
-    "（如「素材截图位」「前后对比示意」，没有就写「无」）\\n"
-    "8. closing：结尾抛给读者的互动问题，15–40 字，让人有话可答\\n"
-    "9. tags：6–8 个话题词，只写词本身不要 # 号，覆盖热点领域与目标人群\\n"
-    "10. 人设说什么就是什么：不编造人设与素材库之外的经历、数据与断言；"
+    f"7. hook：开场导语 40–60 字，口语但不浮夸，把读者带进话题\\n"
+    f"8. pages：{MIN_PAGES}–{MAX_PAGES} 页，按递进排列，结构上至少 1 页"
+    " type=screenshot 或 table、至少 1 页 type=steps 或 checklist。"
+    f"每页 heading 不超过 {HEADING_LIMIT} 字，另按 type 给出载荷：\\n"
+    "   - type=point：纯观点页，body 60–130 字，口语化、有具体信息或例子"
+    "（能用别的卡型就别用 point）\\n"
+    "   - type=screenshot：截图页，body 不超过 60 字（图下说明 2–3 行）；"
+    "image 填截图路径（相对仓库，如 assets/screenshots/xxx.png），该页"
+    " experience_id 对应素材有截图时可以不填 image（自动使用），页级 image 优先\\n"
+    "   - type=table：对比表页，body 不超过 40 字；table 给"
+    f" columns（{TABLE_MIN_COLUMNS}–{TABLE_MAX_COLUMNS} 列）与"
+    f" rows（{TABLE_MIN_ROWS}–{TABLE_MAX_ROWS} 行），每个单元格不超过"
+    f" {TABLE_CELL_LIMIT} 字\\n"
+    f"   - type=steps：步骤页，body 不超过 60 字；steps 给 {STEPS_MIN}–"
+    f"{STEPS_MAX} 步，每步不超过 {STEP_LIMIT} 字，带序号外的具体物"
+    "（命令、按钮名、设置名）\\n"
+    f"   - type=checklist：清单页，body 不超过 60 字；items 给 {ITEMS_MIN}–"
+    f"{ITEMS_MAX} 条，每条不超过 {ITEM_LIMIT} 字\\n"
+    "   各页只带自己 type 需要的字段，别的全删掉。visual_hint 不超过 "
+    f"{VISUAL_HINT_LIMIT} 字，给制卡用的视觉提示：用哪个卡型、配哪张图"
+    "（引用素材 id 或 assets 路径），没有就写「无」\\n"
+    "9. closing：结尾抛给读者的互动问题，15–40 字，让人有话可答\\n"
+    "10. tags：6–8 个话题词，只写词本身不要 # 号，覆盖热点领域与目标人群\\n"
+    "11. 文风纪律：禁用空话词——「很多人」「越来越」「不难发现」「值得思考」"
+    "「在我看来」「或许」「一定程度上」一个都不许出现；每页形容词不超过 2 个\\n"
+    "12. 数字纪律：正文里的数字只能来自素材库或「主人给定的补充数字」一节，"
+    "那两处没有的数字一律不写\\n"
+    "13. 人设说什么就是什么：不编造人设与素材库之外的经历、数据与断言；"
     "热点素材只作引入参考，不得声称其为实时数据\\n"
-    "11. 只输出 JSON 对象，不要代码块、不要解释：\\n"
+    "14. 只输出 JSON 对象，不要代码块、不要解释：\\n"
     '{"topic":"...","angle":"...","hot_ref":"...",'
-    '"experience_id":"...或null",'
+    '"experience_id":"...或null","cover_image":"...或null",'
     '"titles":[{"text":"...","formula":"数字"}],'
     '"hook":"...",'
-    '"pages":[{"heading":"...","body":"...","visual_hint":"...",'
-    '"experience_id":"...或null"}],'
+    '"pages":[{"type":"screenshot","heading":"...","body":"...",'
+    '"image":"...或null","table":{"columns":["..."],"rows":[["..."]]},'
+    '"steps":["..."],"items":["..."],'
+    '"visual_hint":"...","experience_id":"...或null"}],'
     '"closing":"...","tags":["..."]}'
 )
 
@@ -99,26 +154,146 @@ def _clean_id(raw: object, allowed: set[str]) -> str | None:
     return value
 
 
-def _clean_pages(raw: object, allowed: set[str]) -> list[ScriptPage]:
+def _clean_image(raw: object) -> str:
+    """页级/封面图片路径：文件不存在就置空并记日志，不算失败。
+
+    图片是主人后补的素材（放 ``assets/screenshots/``）：LLM 抄错路径、或
+    图还没放进去，都不该让整期脚本作废——渲染层按无图排版即可。路径存在
+    与否在这里一次判完，渲染层不再猜。
+    """
+    value = " ".join(str(raw or "").split())
+    if not value or value.lower() == "null":
+        return ""
+    path = Path(value)
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    if not path.is_file():
+        safe_print(f"  image 路径不存在，置空：{value}")
+        return ""
+    return value
+
+
+def _clean_table(raw: object) -> tuple[ScriptTable | None, str | None]:
+    """规整对比表：结构缺到没法画（缺 columns/rows、条数不足）返回问题描述。
+
+    可就地修正的越界（列超 4、行超 6、单元格超字）直接截断——表是模型
+    排的，列宽渲染层自己算，没必要为多一列重试一整单。
+    """
+    if not isinstance(raw, dict):
+        return None, "table 不是对象"
+    columns = [
+        " ".join(str(c or "").split())
+        for c in (raw.get("columns") or [])
+        if str(c or "").strip()
+    ]
+    columns = [c[:TABLE_CELL_LIMIT] for c in columns]
+    rows_raw = raw.get("rows")
+    if not isinstance(rows_raw, list):
+        return None, "table 缺 rows"
+    rows: list[list[str]] = []
+    for row in rows_raw:
+        if not isinstance(row, list):
+            return None, "table 的行不是数组"
+        cells = [
+            " ".join(str(c or "").split())[:TABLE_CELL_LIMIT]
+            for c in row[: len(columns) or None]
+        ]
+        # 列数不齐的行按列数补齐/截断，画出来才是整齐的网格。
+        cells = (cells + [""] * len(columns))[: len(columns)]
+        rows.append(cells)
+    if len(columns) < TABLE_MIN_COLUMNS:
+        return None, f"table 列数不足 {TABLE_MIN_COLUMNS}"
+    if len(rows) < TABLE_MIN_ROWS:
+        return None, f"table 行数不足 {TABLE_MIN_ROWS}"
+    return (
+        {"columns": columns[:TABLE_MAX_COLUMNS], "rows": rows[:TABLE_MAX_ROWS]},
+        None,
+    )
+
+
+def _clean_lines(
+    raw: object, minimum: int, maximum: int, per_line_limit: int
+) -> tuple[list[str] | None, str | None]:
+    """steps / items 共用的清洗：非列表或条数不足返回问题描述，
+    超上限截断、超字数截断——都是可就地修正的越界，不必重试整单。"""
+    if not isinstance(raw, list):
+        return None, "字段不是数组"
+    lines = [" ".join(str(s or "").split()) for s in raw]
+    lines = [line for line in lines if line]
+    lines = [line[:per_line_limit] for line in lines]
+    if len(lines) < minimum:
+        return None, f"条数不足 {minimum}"
+    return lines[:maximum], None
+
+
+def _clean_pages(
+    raw: object, allowed: set[str]
+) -> tuple[list[ScriptPage], list[str]]:
     pages: list[ScriptPage] = []
-    for item in raw if isinstance(raw, list) else []:
+    problems: list[str] = []
+    for position, item in enumerate(raw if isinstance(raw, list) else [], start=1):
         if not isinstance(item, dict):
             continue
         heading = " ".join(str(item.get("heading") or "").split())
         body = " ".join(str(item.get("body") or "").split())
-        if not heading or len(body) < BODY_MIN:
+        page_type = str(item.get("type") or "point").strip().lower()
+        if page_type not in PAGE_TYPES:
+            safe_print(f"  未知页类型 {page_type}，按 point 处理")
+            page_type = "point"
+        # 观点页的正文就是内容本身，20 字下限拦的是空话页；攻略卡型的
+        # 内容在载荷（表/步骤/清单/截图）里，正文只是引导，非空即可。
+        body_min = BODY_MIN if page_type == "point" else 1
+        if not heading or len(body) < body_min:
             continue
-        pages.append(
-            {
-                "heading": heading[:HEADING_LIMIT],
-                "body": body,
-                "visual_hint": " ".join(
-                    str(item.get("visual_hint") or "").split()
-                )[:VISUAL_HINT_LIMIT],
-                "experience_id": _clean_id(item.get("experience_id"), allowed),
-            }
-        )
-    return pages[:MAX_PAGES]
+
+        page: ScriptPage = {
+            "heading": heading[:HEADING_LIMIT],
+            # 各卡型的正文字数上限不同（表格页 40、截图页 60）：截断而不是
+            # 报错——正文在这些卡里只是引导，超长的部分本来就该删。
+            "body": body[: BODY_MAX_BY_TYPE[page_type]],
+            "visual_hint": " ".join(
+                str(item.get("visual_hint") or "").split()
+            )[:VISUAL_HINT_LIMIT],
+            "experience_id": _clean_id(item.get("experience_id"), allowed),
+        }
+        # 稀疏存储：point 页不写 type，空载荷不写字段——旧 JSON 往返逐字节
+        # 不变，script.json 里也不挂渲染层不认的空键。
+        if page_type != "point":
+            page["type"] = page_type
+
+        image = _clean_image(item.get("image"))
+        if image:
+            if page_type == "screenshot":
+                page["image"] = image
+            else:
+                # 别的卡型带 image 是模型笔误：丢弃并记日志。
+                safe_print(
+                    f"  第 {position} 页不是 screenshot 型，忽略其 image 字段"
+                )
+
+        if page_type == "table":
+            table, problem = _clean_table(item.get("table"))
+            if problem:
+                problems.append(f"第 {position} 页 type=table 的 {problem}")
+            else:
+                page["table"] = table
+        elif page_type in ("steps", "checklist"):
+            minimum = STEPS_MIN if page_type == "steps" else ITEMS_MIN
+            maximum = STEPS_MAX if page_type == "steps" else ITEMS_MAX
+            limit = STEP_LIMIT if page_type == "steps" else ITEM_LIMIT
+            lines, problem = _clean_lines(
+                item.get("steps" if page_type == "steps" else "items"),
+                minimum,
+                maximum,
+                limit,
+            )
+            if problem:
+                problems.append(f"第 {position} 页 type={page_type} 的 {problem}")
+            else:
+                page["steps" if page_type == "steps" else "items"] = lines
+
+        pages.append(page)
+    return pages[:MAX_PAGES], problems
 
 
 def parse_script(raw: str, experiences: list[Experience] | None = None) -> ScriptCopy:
@@ -130,13 +305,14 @@ def parse_script(raw: str, experiences: list[Experience] | None = None) -> Scrip
     angle = " ".join(str(data.get("angle") or "").split())
     hot_ref = " ".join(str(data.get("hot_ref") or "").split())
     experience_id = _clean_id(data.get("experience_id"), allowed)
+    cover_image = _clean_image(data.get("cover_image"))
     titles = _clean_titles(data.get("titles"))
     hook = " ".join(str(data.get("hook") or "").split())
-    pages = _clean_pages(data.get("pages"), allowed)
+    pages, page_problems = _clean_pages(data.get("pages"), allowed)
     closing = " ".join(str(data.get("closing") or "").split())
     tags = clean_tags(data.get("tags"))
 
-    problems = []
+    problems = list(page_problems)
     if not topic:
         problems.append("缺 topic")
     if not angle:
@@ -158,7 +334,7 @@ def parse_script(raw: str, experiences: list[Experience] | None = None) -> Scrip
 
     return ScriptCopy(
         topic=topic,
-        angle=angle,
+        angle=angle[:ANGLE_LIMIT],
         hot_ref=hot_ref,
         experience_id=experience_id,
         titles=titles,
@@ -166,6 +342,7 @@ def parse_script(raw: str, experiences: list[Experience] | None = None) -> Scrip
         pages=pages,
         closing=closing,
         tags=tags,
+        cover_image=cover_image,
     )
 
 
@@ -179,8 +356,27 @@ def _experience_digest(experiences: list[Experience]) -> str:
     return "\n".join(lines)
 
 
+def _numbers_from_experiences(experiences: list[Experience]) -> str:
+    """素材库里可写进正文的数字：从结果与结论里原样摘出来。
+
+    数字纪律的另一半：素材库之外的数字（热点热度标签除外，那只是引入
+    参考）一律不写。给模型一份「可用数字」清单，比只给一条禁令可执行。
+    """
+    numbers: list[str] = []
+    for exp in experiences:
+        for field in (exp["结果"], exp["教训或结论"]):
+            for match in re.findall(r"[0-9]+(?:\.[0-9]+)?%?", field or ""):
+                if match not in numbers:
+                    numbers.append(match)
+    return "、".join(numbers)
+
+
 def _build_user_prompt(
-    persona: str, hot_fuel: str, experiences: list[Experience], avoid: str
+    persona: str,
+    hot_fuel: str,
+    experiences: list[Experience],
+    avoid: str,
+    extra_numbers: str = "",
 ) -> str:
     sections = [f"=== 人设 ===\n{persona}", "=== 今日安排 ==="]
     if hot_fuel:
@@ -194,6 +390,12 @@ def _build_user_prompt(
         )
     else:
         sections.append("=== 素材库 ===\n（空：experience_id 必须为 null，不得编造亲身经历）")
+    sections.append(
+        "=== 数字纪律 ===\n"
+        f"素材库可用数字：{_numbers_from_experiences(experiences) or '（无）'}\n"
+        f"主人给定的补充数字：{' '.join(extra_numbers.split()) or '（无）'}"
+        "（没有就不写数字）"
+    )
     if avoid:
         sections.append(f"=== 必须避开 ===\n这个主题最近刚发过：{avoid}")
     return "\n\n".join(sections)
@@ -204,9 +406,10 @@ def generate(
     hot_fuel: str,
     experiences: list[Experience],
     avoid: str,
+    extra_numbers: str = "",
 ) -> ScriptCopy:
-    """按人设 + 热点 + 素材库写一期脚本；两次尝试都失败就抛错，不做兜底。"""
-    user = _build_user_prompt(persona, hot_fuel, experiences, avoid)
+    """按人设 + 热点 + 素材库写一期攻略脚本；两次尝试都失败就抛错，不做兜底。"""
+    user = _build_user_prompt(persona, hot_fuel, experiences, avoid, extra_numbers)
 
     last_error: Exception | None = None
     for attempt in range(2):
