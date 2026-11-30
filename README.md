@@ -328,6 +328,23 @@ python main.py --dry-run --topic "今天想蹭的热点或角度"   # 可省略�
 open dist/xhs_script/index.html
 ```
 
+本地直接发布到 gh-pages（与 Actions 的发布步骤等价：取回线上站点 → 只覆盖
+本次渲染出的平台目录、其它平台目录原样保留 → 重建总览与 `last-run.json` →
+单提交强推）：
+
+```bash
+export ENABLED_PLATFORMS="xhs_script"
+export GIT_PROXY="http://127.0.0.1:7897"   # 本机直连 GitHub 超时才需要
+python main.py --publish
+```
+
+`--publish` 与 `--dry-run` 互斥（同时给会报参数错误）；origin 取
+`git remote get-url origin`。`GIT_PROXY` 只以 `-c http.proxy=… -c https.proxy=…`
+传给发布那几条 git 命令，不写进 git config，CI 行为不变。本地没配
+`PUSHPLUS_TOKEN` 时会跳过微信推送并提示一句，运行照常收工（退出码 0）；
+token 配了但发送失败仍按原样报错。发布任一步失败（取回站点、本地产物
+校验、推送）都给出可读错误，线上分支不动。
+
 只调排版，不联网也不消耗 LLM 额度（用内置的压力测试夹具：超长仓库名、超长与超短
 摘要、缺失字段）：
 
@@ -342,7 +359,7 @@ open dist-preview/index.html
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ```
-main.py                      # CLI 入口（--dry-run / --topic）
+main.py                      # CLI 入口（--dry-run / --publish / --topic）
 pipeline.py                  # 编排：逐信息源采集加工 → 逐平台渲染 → 逐平台投递
 core/                        # 内容模型、LLM 客户端、配置、控制台
 persona.md                   # 人设：xhs_topic / xhs_script 管线的内容依据（需要你填写）
@@ -369,6 +386,7 @@ renderers/theme.py           # 共用色板与字体栈
 channels/bundle.py           # 成稿包与平台通用发布页
 channels/overview.py         # 分发总览页
 channels/pushplus.py         # 微信消息通知
+channels/ghpages.py          # 本地 gh-pages 发布（--publish：等价于 publish.yml 的发布步骤）
 tools/preview.py             # 压力测试夹具本地预览，调排版用
 requirements.txt
 .env.example
