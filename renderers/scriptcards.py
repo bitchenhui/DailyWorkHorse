@@ -90,13 +90,11 @@ LEDE_LINE_HEIGHT = 50
 LEDE_MAX_LINES = 2
 LEDE_GAP = 40
 
-# screenshot 卡：标题 → 截图（占卡面 60–70%）→ 图下 2–3 行说明。
-SHOT_CARD_HEADING_Y = 205
-SHOT_CARD_IMAGE_TOP = 300
-SHOT_CARD_IMAGE_BOTTOM = 1180
+# screenshot 卡：标题 + 截图 + 图下说明整块居中；图下说明与圆角框底缘的间距。
 SHOT_CARD_CAPTION_FONT = 32
 SHOT_CARD_CAPTION_LINE_HEIGHT = 44
 SHOT_CARD_CAPTION_MAX_LINES = 3
+SHOT_CAPTION_GAP = 36
 
 # 封面配图：标题块下方的圆角框，高度约 520px（放不下时收缩）。
 COVER_IMAGE_HEIGHT = 520
@@ -486,28 +484,47 @@ def _resolve_page_image(page: ScriptPage) -> Path | None:
     return path if path.is_file() else None
 
 
-def _draw_card_heading(draw: ImageDraw.ImageDraw, page: ScriptPage) -> None:
-    """攻略卡型统一的小标题：1 行、按字数缩字号，只做路标不抢版面。"""
+def _card_heading_font(page: ScriptPage):
+    """攻略卡型统一的小标题字体：1 行、按字数缩字号，只做路标不抢版面。"""
     heading = sanitize(page["heading"]) or "（无标题）"
-    font = fit_font_size(
+    return fit_font_size(
         heading, CONTENT_WIDTH, CARD_HEADING_FONT, CARD_HEADING_MIN_FONT, bold=True
     )
-    _draw_mixed_line(draw, (MARGIN, SHOT_CARD_HEADING_Y), heading, font, SCRIPT_INK)
+
+
+def _heading_height(page: ScriptPage) -> int:
+    """小标题占的行高：字号 + 一截呼吸。计入整块高度才能正确居中。"""
+    return int(_card_heading_font(page).size) + 16
+
+
+def _draw_card_heading(
+    draw: ImageDraw.ImageDraw, page: ScriptPage, top: int
+) -> int:
+    """在 ``top`` 处画小标题，返回标题块底部的 y。"""
+    heading = sanitize(page["heading"]) or "（无标题）"
+    font = _card_heading_font(page)
+    _draw_mixed_line(draw, (MARGIN, top), heading, font, SCRIPT_INK)
+    return top + _heading_height(page)
+
+
+def _centered_block_top(block_h: int) -> int:
+    """标题 + 内容整块在内容区垂直居中；块比可用高度还高时贴顶排。"""
+    available = POINT_BOTTOM_LIMIT - POINT_TOP_LIMIT
+    return POINT_TOP_LIMIT + max(0, (available - block_h) // 2)
 
 
 def _screenshot_card(
     bundle: ScriptBundle, page: ScriptPage, shot_path: Path,
     index: int, total: int,
 ) -> Image.Image:
-    """截图页：图占卡面 60–70%，小标题在上、2–3 行说明在下。
+    """截图页：小标题 + 截图 + 图下说明是一个块，整块在内容区垂直居中。
 
-    宽截图按等比缩放后高度到不了 60%（卡宽只有 912px），此时的纪律是
-    「图 + 说明」整块在图区垂直居中、说明紧跟图底——不留图与文字之间
-    的悬空带，那比图小一点更难看。
+    截图按扣掉标题、间距、说明之后的剩余高度等比缩放；宽截图缩完高度
+    到不了卡面的 60% 也照居中排——不留图与文字之间的悬空带，那比图
+    小一点更难看。说明与圆角框底缘留 36px。
     """
     image, draw = _canvas()
     _draw_wave(draw)
-    _draw_card_heading(draw, page)
 
     # 图下说明：2–3 行，字号比观点页正文小一档——这页的主角是图。
     caption_font = load_font(SHOT_CARD_CAPTION_FONT)
@@ -515,24 +532,33 @@ def _screenshot_card(
         sanitize(page["body"]), caption_font, CONTENT_WIDTH,
         max_lines=SHOT_CARD_CAPTION_MAX_LINES, avoid_line_start=True,
     )
+    caption_h = len(caption_lines) * SHOT_CARD_CAPTION_LINE_HEIGHT
+    heading_h = _heading_height(page)
 
-    # 先量图的实际尺寸再落位：等比缩放后 frame 高度不定，说明跟着图底走。
     with Image.open(shot_path) as probe:
         shot_w, shot_h = probe.width, probe.height
-    box_h = SHOT_CARD_IMAGE_BOTTOM - SHOT_CARD_IMAGE_TOP
+    # 图按剩余高度缩：标题行、间距、说明先扣掉，剩下的全是图的。
+    max_img_h = max(
+        120,
+        (POINT_BOTTOM_LIMIT - POINT_TOP_LIMIT)
+        - heading_h - HEADING_BODY_GAP - SHOT_CAPTION_GAP - caption_h,
+    )
     scale = min(
         min(SHOT_MAX_WIDTH, CONTENT_WIDTH) / shot_w,
-        box_h / shot_h,
+        max_img_h / shot_h,
         1.0,
     )
     frame_h = int(shot_h * scale) + 24
-    group_h = frame_h + 24 + len(caption_lines) * SHOT_CARD_CAPTION_LINE_HEIGHT
-    group_top = SHOT_CARD_IMAGE_TOP + max(0, (box_h - group_h) // 2)
+    block_h = heading_h + HEADING_BODY_GAP + frame_h + SHOT_CAPTION_GAP + caption_h
+    top = _centered_block_top(block_h)
+    _draw_card_heading(draw, page, top)
+
+    image_top = top + heading_h + HEADING_BODY_GAP
     _, frame_y, _, frame_h = _paste_shot(
-        image, shot_path, group_top, group_top + frame_h, framed=True,
+        image, shot_path, image_top, image_top + frame_h, framed=True,
     )
     _draw_mixed_lines(
-        draw, (MARGIN, frame_y + frame_h + 24),
+        draw, (MARGIN, frame_y + frame_h + SHOT_CAPTION_GAP),
         caption_lines, caption_font, SCRIPT_BODY, SHOT_CARD_CAPTION_LINE_HEIGHT,
     )
 
@@ -586,7 +612,6 @@ def _table_card(
     """对比表页：小标题 + 深色表格（青绿表头、行分隔线、极淡斑马纹）。"""
     image, draw = _canvas()
     _draw_wave(draw)
-    _draw_card_heading(draw, page)
 
     table = page.get("table") or {}
     columns = [sanitize(c) for c in table.get("columns") or []]
@@ -597,21 +622,24 @@ def _table_card(
     cell_font = load_font(size)
     header_font = load_font(size, bold=True)
 
-    heading_bottom = SHOT_CARD_HEADING_Y + CARD_HEADING_FONT
     caption_font = load_font(TABLE_CAPTION_FONT)
     caption_lines = wrap(
         sanitize(page["body"]), caption_font, CONTENT_WIDTH,
         max_lines=TABLE_CAPTION_MAX_LINES, avoid_line_start=True,
     )
-    block_height = (
-        TABLE_HEADER_ROW_HEIGHT
+    # 标题 + 表格 + 说明是一个块，整块居中——标题不再钉在页顶、
+    # 表格孤零零悬在中段。
+    block_h = (
+        _heading_height(page)
+        + HEADING_BODY_GAP
+        + TABLE_HEADER_ROW_HEIGHT
         + len(rows) * TABLE_ROW_HEIGHT
         + (LEDE_GAP + len(caption_lines) * TABLE_CAPTION_LINE_HEIGHT
            if caption_lines else 0)
     )
-    table_top = heading_bottom + LEDE_GAP + max(
-        0, (POINT_BOTTOM_LIMIT - heading_bottom - LEDE_GAP - block_height) // 2
-    )
+    top = _centered_block_top(block_h)
+    _draw_card_heading(draw, page, top)
+    table_top = top + _heading_height(page) + HEADING_BODY_GAP
 
     # 表头行：面板底 + 青绿粗体字，底下一行分隔线压住与数据区的界线。
     draw.rectangle(
@@ -670,9 +698,7 @@ def _steps_card(
     """步骤页：竖排步骤，每步左侧青绿圆形序号，步骤间细竖线相连。"""
     image, draw = _canvas()
     _draw_wave(draw)
-    _draw_card_heading(draw, page)
 
-    heading_bottom = SHOT_CARD_HEADING_Y + CARD_HEADING_FONT
     steps = [sanitize(s) for s in page.get("steps") or []]
     text_font = load_font(STEP_TEXT_FONT)
     text_x = MARGIN + STEP_CIRCLE_RADIUS * 2 + 28
@@ -692,12 +718,14 @@ def _steps_card(
         sanitize(page["body"]), lede_font, CONTENT_WIDTH,
         max_lines=LEDE_MAX_LINES, avoid_line_start=True,
     )
-    block_height = (
-        len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP + sum(slot_heights) - STEP_GAP
+    block_h = (
+        _heading_height(page)
+        + HEADING_BODY_GAP
+        + (len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP if lede_lines else 0)
+        + sum(slot_heights) - STEP_GAP
     )
-    y = heading_bottom + LEDE_GAP + max(
-        0, (POINT_BOTTOM_LIMIT - heading_bottom - LEDE_GAP - block_height) // 2
-    )
+    top = _centered_block_top(block_h)
+    y = _draw_card_heading(draw, page, top) + HEADING_BODY_GAP
 
     if lede_lines:
         y = _draw_mixed_lines(
@@ -746,9 +774,7 @@ def _checklist_card(
     """清单页：每条前一个青绿描边的方框（☐ 样式），文字跟在框后。"""
     image, draw = _canvas()
     _draw_wave(draw)
-    _draw_card_heading(draw, page)
 
-    heading_bottom = SHOT_CARD_HEADING_Y + CARD_HEADING_FONT
     items = [sanitize(s) for s in page.get("items") or []]
     text_font = load_font(ITEM_TEXT_FONT)
     text_x = MARGIN + CHECKBOX_SIZE + 24
@@ -767,12 +793,14 @@ def _checklist_card(
         sanitize(page["body"]), lede_font, CONTENT_WIDTH,
         max_lines=LEDE_MAX_LINES, avoid_line_start=True,
     )
-    block_height = (
-        len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP + sum(slot_heights) - ITEM_GAP
+    block_h = (
+        _heading_height(page)
+        + HEADING_BODY_GAP
+        + (len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP if lede_lines else 0)
+        + sum(slot_heights) - ITEM_GAP
     )
-    y = heading_bottom + LEDE_GAP + max(
-        0, (POINT_BOTTOM_LIMIT - heading_bottom - LEDE_GAP - block_height) // 2
-    )
+    top = _centered_block_top(block_h)
+    y = _draw_card_heading(draw, page, top) + HEADING_BODY_GAP
 
     if lede_lines:
         y = _draw_mixed_lines(
