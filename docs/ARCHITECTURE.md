@@ -157,7 +157,7 @@ ScriptBundle ───────► scriptcards.py ──► 1080×1440 脚本
 | `carddeck.py` | `card_01..06.png` `note.txt` | 小红书 | ✓ |
 | `marketvideo.py` | `market.mp4` `note.txt` | 小红书视频 | ✓ |
 | `topiccards.py` | `card_01..NN.png` `note.txt` | 小红书·主题 | ✓ |
-| `scriptcards.py` | `card_01..NN.png` `note.txt` | 小红书·脚本 | ✓ |
+| `scriptcards.py` | `card_01..NN.png`（point/screenshot/table/steps/checklist 五种卡型）`note.txt` `script.json` | 小红书·脚本 | ✓ |
 
 人设主题这条线与前两条的本质区别：**没有采集层**。GitHub 与行情的内容
 从数据里来，模型只做改写；主题图文的内容本身就是大模型按 `persona.md`
@@ -174,6 +174,16 @@ ScriptBundle ───────► scriptcards.py ──► 1080×1440 脚本
 第四种（深色示波器风），并比别的渲染器多一件事：按页级 `experience_id` 把
 素材截图嵌进图卡。素材库文件缺失不是配置错误——空库时只用热点，不编造
 亲身经历，这是人设禁区的要求而不是降级。
+
+第一期复盘（文案注水没干货、图全是文字）把这条线改成了**攻略形态**：
+脚本页新增 `type` 字段分五种卡型（`point` 观点 / `screenshot` 截图 /
+`table` 对比表 / `steps` 步骤 / `checklist` 清单），prompt 约束「每页必须
+带一个具体物（工具名/命令/数字/步骤/截图/对比表），禁止纯观点页」。渲染层
+按 type 分发到对应的卡型绘制函数，载荷不完整的页退回观点卡并记日志——
+解析层（`enrich/script.py`）按 type 校验载荷完整性，缺了报错走重试；
+`image`/`cover_image` 路径不存在则置空记日志、按无图排版，图片可后补再
+`--script-file` 重渲染。旧 script.json 没有 `type` 的页按 `point` 处理，
+两步跑法的往返行为不变。
 
 ### 视频资产：为什么帧是工厂函数
 
@@ -357,7 +367,7 @@ enrich/
   editorial.py    ✓  摘要 / Top3 深读 / 解析校验 / 兜底
   social.py       ✓  钩子标题 / 导语 / 话题标签，失败降级模板
   topic.py        ✓  按人设写整期主题，解析校验，失败即失败（无兜底）
-  script.py       ✓  按热点 + 素材库写爆点脚本，失败即失败（无兜底）
+  script.py        ✓  按热点 + 素材库写爆点攻略脚本，失败即失败（无兜底）
 renderers/
   base.py         ✓  Renderer 协议 + RenderResult + ImageAsset + VideoAsset
   theme.py        ✓  共用色板与字体栈
@@ -368,7 +378,7 @@ renderers/
   carddeck.py     ✓  小红书 1080×1440 图卡组 + 笔记正文
   marketvideo.py  ✓  行情 1080×1920 竖屏视频 + 笔记正文
   topiccards.py   ✓  人设主题 1080×1440 观点图卡 + 笔记正文
-  scriptcards.py  ✓  爆点脚本 1080×1440 深色图卡 + 笔记正文
+  scriptcards.py  ✓  爆点脚本 1080×1440 深色图卡（五种攻略卡型）+ 笔记正文
 channels/
   base.py         ✓  Channel 协议 + DeliveryResult
   pushplus.py     ✓  T0 通知

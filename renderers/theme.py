@@ -44,6 +44,7 @@ TOPIC_LINE = "#e6dac4"
 # 不是「博主在聊天」——恰好贴「用工程师视角拆 AI 热点」的定位。
 SCRIPT_BG = "#0d1220"
 SCRIPT_PANEL = "#182136"
+SCRIPT_ZEBRA = "#1c2a42"   # 表格斑马纹：比 PANEL 亮一档、远看只是隐约的行感
 SCRIPT_INK = "#eaf6f2"
 SCRIPT_BODY = "#aebfc4"
 SCRIPT_ANGLE = "#d8e9e2"   # 封面切入角度行：第二钩子，比正文亮一档

@@ -189,8 +189,15 @@ class HotItem(TypedDict):
     why: str               # 一句话说明为什么热，可空
 
 
-class ScriptPage(TypedDict):
-    """爆点脚本图卡里的一页：小标题 + 正文 + 制卡用的视觉提示。
+class ScriptTable(TypedDict):
+    """``type=table`` 页的对比表：表头 + 行。列 2–4、行 3–6、单元格 ≤14 字。"""
+
+    columns: list[str]
+    rows: list[list[str]]
+
+
+class _ScriptPageBase(TypedDict):
+    """爆点脚本图卡里的一页的必有字段：小标题 + 正文 + 制卡用的视觉提示。
 
     ``experience_id`` 为该页引用的素材库条目 id（或 None）：渲染层据此决定
     是否把对应素材的截图放进卡片。
@@ -200,6 +207,22 @@ class ScriptPage(TypedDict):
     body: str
     visual_hint: str
     experience_id: str | None
+
+
+class ScriptPage(_ScriptPageBase, total=False):
+    """攻略形态的一页：在观点页之上多了 4 种「带具体物」的卡型。
+
+    ``type`` 取 ``point``（默认，兼容没有该字段的旧 script.json）/
+    ``screenshot`` / ``table`` / ``steps`` / ``checklist``。各卡型对应的
+    载荷字段（``image`` / ``table`` / ``steps`` / ``items``）只在有实值时
+    出现在 dict 里——解析层保持稀疏，旧 JSON 往返才逐字节不变。
+    """
+
+    type: str             # 卡型，缺省视为 point
+    image: str            # 截图路径（相对仓库根，放 assets/screenshots/），可空
+    table: ScriptTable    # type=table 必填
+    steps: list[str]      # type=steps 必填，3–5 步
+    items: list[str]      # type=checklist 必填，3–5 条
 
 
 @dataclass
@@ -239,6 +262,7 @@ class ScriptCopy:
     pages: list[ScriptPage] = field(default_factory=list)
     closing: str = ""
     tags: list[str] = field(default_factory=list)
+    cover_image: str = ""      # 封面配图路径（相对仓库根，放 assets/screenshots/），可空
 
 
 @dataclass
