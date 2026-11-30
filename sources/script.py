@@ -50,6 +50,14 @@ def script_file_override() -> str:
     return os.environ.get(SCRIPT_FILE_ENV, "").strip()
 
 
+def cover_identity(persona: str) -> str:
+    """封面身份小字：「封面身份」小节（可选，一行、≤30 字）有实值就用它，
+    否则沿用「我是谁」第一句。「我是谁」整句常超长，在封面上会被截成
+    「…」，短句才是这个位置的本来用途。"""
+    explicit = first_line(extract_section(persona, "封面身份"))
+    return explicit or first_line(extract_section(persona, "我是谁"))
+
+
 def build_script_bundle() -> ScriptBundle:
     script_file = script_file_override()
     if script_file:
@@ -58,7 +66,7 @@ def build_script_bundle() -> ScriptBundle:
 
     safe_print("加载人设 …")
     persona = load_persona()
-    identity = first_line(extract_section(persona, "我是谁"))
+    identity = cover_identity(persona)
     disclaimer = " ".join(extract_section(persona, "免责声明").split())
 
     safe_print("加载亲身经历素材库 …")
@@ -191,7 +199,7 @@ def bundle_from_script_data(
         tags=copy.tags,
         script=copy,
         experiences=experiences,
-        identity=first_line(extract_section(persona, "我是谁")),
+        identity=cover_identity(persona),
         disclaimer=" ".join(extract_section(persona, "免责声明").split()),
         source_note=str(data.get("source_note") or "本地重渲染"),
         topic_override=str(data.get("topic_override") or ""),

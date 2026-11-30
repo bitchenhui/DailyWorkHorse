@@ -708,5 +708,57 @@ class CliFlagTests(unittest.TestCase):
         self.assertEqual("x.json", env["SCRIPT_FILE"])
 
 
+class CoverIdentityTests(unittest.TestCase):
+    """封面身份小字：persona「封面身份」小节（可选）有实值就用它，否则
+    沿用「我是谁」第一句——生成与 script.json 重渲染两条组装路径一致。"""
+
+    _WHOAMI = "视频编解码算法工程师，做了 6 年的点播/直播/RTC 画质和 QoS 优化。"
+    _COVER = "6 年编解码老兵，正用 AI 重造工作流"
+
+    def _bundle(self, persona: str):
+        with mock.patch.dict("os.environ", {"TOPIC_OVERRIDE": "指定热点"}, clear=True):
+            with mock.patch.object(script_source, "load_persona", return_value=persona):
+                with mock.patch.object(script_source, "DIST_DIR", Path("/nonexistent")):
+                    with mock.patch.object(
+                        script_source.script_enricher,
+                        "generate",
+                        return_value=make_script_copy(),
+                    ):
+                        return script_source.build_script_bundle()
+
+    def test_the_cover_section_wins_when_filled(self) -> None:
+        persona = (
+            f"## 我是谁\n\n{self._WHOAMI}\n\n"
+            f"## 封面身份\n\n{self._COVER}\n\n## 免责声明\n\n个人观点。"
+        )
+
+        self.assertEqual(self._COVER, self._bundle(persona).identity)
+
+    def test_falls_back_to_whoami_first_line_without_the_section(self) -> None:
+        persona = f"## 我是谁\n\n{self._WHOAMI}\n\n## 免责声明\n\n个人观点。"
+
+        self.assertEqual(self._WHOAMI, self._bundle(persona).identity)
+
+    def test_an_empty_cover_section_falls_back_too(self) -> None:
+        """模板里只留说明注释：first_line 跳过它，等于没填。"""
+        persona = (
+            f"## 我是谁\n\n{self._WHOAMI}\n\n"
+            "## 封面身份\n\n> 可选：一行 ≤30 字的封面身份短句。\n\n"
+            "## 免责声明\n\n个人观点。"
+        )
+
+        self.assertEqual(self._WHOAMI, self._bundle(persona).identity)
+
+    def test_the_rebuild_path_uses_the_cover_section_too(self) -> None:
+        """--script-file 重渲染同样认「封面身份」：主人后来补填，重渲染就生效。"""
+        bundle = make_script_bundle()
+        data = json.loads(scriptcards.render(bundle).text_files["script.json"])
+        persona = f"## 封面身份\n\n{self._COVER}\n\n## 免责声明\n\n"
+
+        rebuilt = script_source.bundle_from_script_data(data, persona, bundle.experiences)
+
+        self.assertEqual(self._COVER, rebuilt.identity)
+
+
 if __name__ == "__main__":
     unittest.main()
