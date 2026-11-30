@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from typing import Any
@@ -23,6 +24,54 @@ MAX_SLEEP_SECONDS = 60.0
 # 立刻抛出可读错误（2026-11-28 的 Topic 运行就是这样连续失败两次才报错的）。
 QUOTA_ERROR_MESSAGE = "LLM 额度已用尽，请更换 key 或套餐"
 _QUOTA_HINTS = ("用量上限", "额度", "quota", "insufficient")
+
+# 读超时默认 120s。写死的 120s 实测不够用：glm-5.3（智谱 Coding Plan 端点）
+# 默认开思考，写一期脚本一次调用约 200s、completion 1.7 万 token（1.6 万是
+# reasoning），两次重试全超时。环境变量 LLM_TIMEOUT（秒，正整数）可调大，
+# 本地用智谱 GLM 建议 300。
+DEFAULT_TIMEOUT_SECONDS = 120
+_TIMEOUT_ENV = "LLM_TIMEOUT"
+
+# 最近一次成功响应的 completion tokens（响应里没有就是 None）。complete()
+# 的返回值保持纯文本不动，调用方（sources/script.py）在生成前后打耗时与
+# 用量，用来判断要不要关思考——纯诊断用途，不参与任何业务逻辑。
+last_completion_tokens: int | None = None
+
+
+def _timeout_seconds() -> int:
+    """读 LLM_TIMEOUT（秒，正整数）：未设置或非法值都回退默认 120。"""
+    raw = (os.environ.get(_TIMEOUT_ENV) or "").strip()
+    if not raw:
+        return DEFAULT_TIMEOUT_SECONDS
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value <= 0:
+        safe_print(
+            f"  {_TIMEOUT_ENV}={raw} 不是正整数，"
+            f"读超时回退默认 {DEFAULT_TIMEOUT_SECONDS}s"
+        )
+        return DEFAULT_TIMEOUT_SECONDS
+    return value
+
+
+def _thinking_disabled() -> bool:
+    """LLM_THINKING=off 时对 OpenAI 兼容分支关思考（智谱 GLM 的参数）。"""
+    return (os.environ.get("LLM_THINKING") or "").strip().lower() == "off"
+
+
+def _completion_tokens(data: dict[str, Any]) -> int | None:
+    """从响应 usage 里取 completion tokens：OpenAI 与 Anthropic 字段名都认，
+    拿不到就返回 None（有些网关不带 usage）。"""
+    usage = data.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    for key in ("completion_tokens", "output_tokens"):
+        value = usage.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
 
 
 def _backoff_seconds(attempt: int, retry_after: str) -> float:
@@ -74,6 +123,8 @@ def complete(system: str, user: str) -> str:
 
     # MiniMax / Anthropic 兼容：POST {base}/v1/messages
     # OpenAI 兼容：POST {base}/chat/completions
+    # LLM_THINKING 只作用于 OpenAI 兼容分支：Anthropic 风格接口各家没有统一
+    # 的关思考参数，本次不动。
     if is_anthropic_base(api_base):
         url = f"{api_base}/v1/messages"
         headers = {
@@ -102,8 +153,12 @@ def complete(system: str, user: str) -> str:
                 {"role": "user", "content": user},
             ],
         }
+        if _thinking_disabled():
+            # 智谱 GLM 的关思考参数；只加在 OpenAI 兼容分支的请求体上。
+            body["thinking"] = {"type": "disabled"}
 
-    resp = requests.post(url, headers=headers, json=body, timeout=120)
+    timeout = _timeout_seconds()
+    resp = requests.post(url, headers=headers, json=body, timeout=timeout)
     if _quota_exhausted(resp):
         raise RuntimeError(QUOTA_ERROR_MESSAGE)
     attempt = 0
@@ -114,7 +169,7 @@ def complete(system: str, user: str) -> str:
             f"（第 {attempt + 2}/{MAX_ATTEMPTS} 次）…"
         )
         time.sleep(delay)
-        resp = requests.post(url, headers=headers, json=body, timeout=120)
+        resp = requests.post(url, headers=headers, json=body, timeout=timeout)
         if _quota_exhausted(resp):
             raise RuntimeError(QUOTA_ERROR_MESSAGE)
         attempt += 1
@@ -122,6 +177,8 @@ def complete(system: str, user: str) -> str:
     if resp.status_code >= 400:
         raise RuntimeError(f"LLM 调用失败 HTTP {resp.status_code}: {resp.text[:500]}")
     data = resp.json()
+    global last_completion_tokens
+    last_completion_tokens = _completion_tokens(data)
     try:
         if is_anthropic_base(api_base):
             return _extract_anthropic_text(data)

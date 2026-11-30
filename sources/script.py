@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime
 from pathlib import Path
 
+from core import llm
 from core.config import CST, DIST_DIR
 from core.console import safe_print
 from core.models import Experience, ScriptBundle
@@ -77,9 +79,16 @@ def build_script_bundle() -> ScriptBundle:
         safe_print(f"本期脚本将避开上一期主题：{avoid}")
 
     safe_print("生成爆点脚本 …")
+    started = time.monotonic()
     copy = script_enricher.generate(
         persona=persona, hot_fuel=hot_fuel, experiences=experiences, avoid=avoid
     )
+    # 耗时与 completion tokens（generate 内部可能重试，tokens 是最后一次
+    # 响应的）：拿到这两个数，才好判断要不要用 LLM_THINKING=off 关思考。
+    elapsed = time.monotonic() - started
+    tokens = llm.last_completion_tokens
+    usage_note = f"，completion tokens {tokens}" if tokens is not None else ""
+    safe_print(f"  脚本生成完成：耗时 {elapsed:.0f}s{usage_note}")
 
     date_text = datetime.now(CST).strftime("%Y-%m-%d")
     return ScriptBundle(
