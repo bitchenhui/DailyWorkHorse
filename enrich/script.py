@@ -35,7 +35,7 @@ PAGE_TYPES = ("point", "screenshot", "table", "steps", "checklist")
 ANGLE_LIMIT = 50           # 封面 angle 块只有两行容量
 TABLE_MIN_COLUMNS, TABLE_MAX_COLUMNS = 2, 4
 TABLE_MIN_ROWS, TABLE_MAX_ROWS = 3, 6
-TABLE_CELL_LIMIT = 14
+TABLE_CELL_LIMIT = 20
 STEPS_MIN, STEPS_MAX = 3, 5
 STEP_LIMIT = 40
 ITEMS_MIN, ITEMS_MAX = 3, 5
@@ -55,6 +55,12 @@ SYSTEM_PROMPT = (
     "从当天 AI 热点里找一个切入点，结合主人的亲身经历，写成能照着做的攻略。\\n"
     "这是攻略不是观点文：**每一页必须带一个具体物**——工具名、命令、数字、"
     "步骤、截图或对比表；禁止纯观点页。写完自检：没有具体物的页删掉重写。\\n"
+    "命令、按钮名、设置项、价格、数字、模型名只能来自 experiences.md 或 "
+    "SCRIPT_EXTRA_NUMBERS（「主人给定的补充数字」）。素材库没有的具体物，"
+    "用动作描述代替，例如「在 CC Switch 里切到对应供应商」。\\n"
+    "输出前自检：逐条检查 steps、items 和 table 的每个单元格，"
+    "发现没有素材依据的命令或数字就改成动作描述。\\n"
+    "素材库条目里标「待补」或「待主人补」的字段视为没有信息，不能据此写结论。\\n"
     "要求：\\n"
     "1. 必须选 **1 个热点 × 0–1 条素材库条目** 作为组合；素材库为空时"
     "允许只用热点，此时 experience_id 置 null，且**不得编造亲身经历**\\n"
@@ -83,8 +89,8 @@ SYSTEM_PROMPT = (
     f" rows（{TABLE_MIN_ROWS}–{TABLE_MAX_ROWS} 行），每个单元格不超过"
     f" {TABLE_CELL_LIMIT} 字\\n"
     f"   - type=steps：步骤页，body 不超过 60 字；steps 给 {STEPS_MIN}–"
-    f"{STEPS_MAX} 步，每步不超过 {STEP_LIMIT} 字，带序号外的具体物"
-    "（命令、按钮名、设置名）\\n"
+    f"{STEPS_MAX} 步，每步不超过 {STEP_LIMIT} 字，写清可执行的动作；"
+    "有素材依据时可写具体命令、按钮名或设置项\\n"
     f"   - type=checklist：清单页，body 不超过 60 字；items 给 {ITEMS_MIN}–"
     f"{ITEMS_MAX} 条，每条不超过 {ITEM_LIMIT} 字\\n"
     "   各页只带自己 type 需要的字段，别的全删掉。visual_hint 不超过 "
@@ -296,14 +302,16 @@ def _clean_pages(
     return pages[:MAX_PAGES], problems
 
 
-def parse_script(raw: str, experiences: list[Experience] | None = None) -> ScriptCopy:
+def parse_script(
+    raw: str, experiences: list[Experience] | None = None, topic_override: str = ""
+) -> ScriptCopy:
     """解析并校验模型返回的一期脚本，任何关键件缺失都算整单失败。"""
     data = _load_object(raw)
     allowed = {exp["id"] for exp in experiences or []}
 
     topic = " ".join(str(data.get("topic") or "").split())
     angle = " ".join(str(data.get("angle") or "").split())
-    hot_ref = " ".join(str(data.get("hot_ref") or "").split())
+    hot_ref = " ".join(str(data.get("hot_ref") or "").split()) or topic_override
     experience_id = _clean_id(data.get("experience_id"), allowed)
     cover_image = _clean_image(data.get("cover_image"))
     titles = _clean_titles(data.get("titles"))
@@ -377,9 +385,15 @@ def _build_user_prompt(
     experiences: list[Experience],
     avoid: str,
     extra_numbers: str = "",
+    topic_override: str = "",
 ) -> str:
     sections = [f"=== 人设 ===\n{persona}", "=== 今日安排 ==="]
-    if hot_fuel:
+    if topic_override:
+        sections.append(
+            f"=== 主人指定的热点/角度 ===\n{topic_override}\n"
+            "以主人指定的内容为本期热点或切入角度，hot_ref 照抄这句话；不要写热点缺位。"
+        )
+    elif hot_fuel:
         sections.append(f"=== 今日热点素材（从中选 1 个，hot_ref 原样抄其标题） ===\n{hot_fuel}")
     else:
         sections.append("今日热点素材为空：请写一条「热点缺位」的说明性 angle，不得编造热点")
@@ -407,15 +421,18 @@ def generate(
     experiences: list[Experience],
     avoid: str,
     extra_numbers: str = "",
+    topic_override: str = "",
 ) -> ScriptCopy:
-    """按人设 + 热点 + 素材库写一期攻略脚本；两次尝试都失败就抛错，不做兜底。"""
-    user = _build_user_prompt(persona, hot_fuel, experiences, avoid, extra_numbers)
+    """按人设 + 热点 + 素材库写一期攻略脚本；两次尝试都失败就抛错。"""
+    user = _build_user_prompt(
+        persona, hot_fuel, experiences, avoid, extra_numbers, topic_override=topic_override
+    )
 
     last_error: Exception | None = None
     for attempt in range(2):
         try:
             return parse_script(
-                llm.complete(SYSTEM_PROMPT, user), experiences
+                llm.complete(SYSTEM_PROMPT, user), experiences, topic_override=topic_override
             )
         except Exception as exc:  # noqa: BLE001 — 允许一次重试
             last_error = exc
