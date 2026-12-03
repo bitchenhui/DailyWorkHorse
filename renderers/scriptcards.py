@@ -104,7 +104,7 @@ COVER_IMAGE_WITH_TITLE_MAX_LINES = 2
 # table 卡。
 TABLE_HEADER_FONT = 34
 TABLE_CELL_FONT = 34
-TABLE_CELL_MIN_FONT = 12
+TABLE_CELL_MIN_FONT = 8
 TABLE_CELL_PAD_X = 24
 TABLE_ROW_HEIGHT = 62
 TABLE_HEADER_ROW_HEIGHT = 64
@@ -326,7 +326,8 @@ def _cover_card(bundle: ScriptBundle, total: int) -> Image.Image:
             draw, (MARGIN, 1240), identity_lines, load_font(28), SCRIPT_MUTED, 40
         )
 
-    footer = f"{bundle.date_text} · {bundle.source_note}"
+    source_label = "实践分享" if bundle.source_note == "手动指定" else bundle.source_note
+    footer = f"{bundle.date_text} · {source_label}"
     draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
     _page_number(draw, 1, total)
     return image
@@ -576,34 +577,25 @@ def _table_metrics(
     返回 (字号, 各列内容宽度)。列宽按该字号下的自然宽度等比放大到铺满
     内容区——内容长的列分到的空间也多，短列不会被平均主义浪费。
     """
-    pad = TABLE_CELL_PAD_X * 2
+    available = CONTENT_WIDTH - TABLE_CELL_PAD_X * 2 * len(columns)
     for size in range(TABLE_CELL_FONT, TABLE_CELL_MIN_FONT - 1, -2):
         font = load_font(size)
         header_font = load_font(size, bold=True)
         natural = [
-            max(
-                [text_width(cell, font) for cell in column_cells]
-                + [text_width(columns[i], header_font)]
+            math.ceil(
+                max(
+                    [text_width(cell, font) for cell in column_cells]
+                    + [text_width(columns[i], header_font)]
+                )
             )
             for i, column_cells in enumerate(zip(*rows))
         ]
-        if sum(natural) + pad * len(columns) <= CONTENT_WIDTH:
-            widths = [
-                int((w / sum(natural)) * (CONTENT_WIDTH - pad * len(columns)))
-                for w in natural
-            ]
-            return size, widths
-    # 兜底：最小字号仍放不下（4 列全满 14 字的极端场景），列宽按比例硬分。
-    font = load_font(TABLE_CELL_MIN_FONT)
-    natural = [
-        max(text_width(cell, font) for cell in column_cells)
-        for column_cells in zip(*rows)
-    ]
-    widths = [
-        int((w / sum(natural)) * (CONTENT_WIDTH - pad * len(columns)))
-        for w in natural
-    ]
-    return TABLE_CELL_MIN_FONT, widths
+        if sum(natural) <= available:
+            break
+    total = sum(natural)
+    if not total:
+        return size, [available // len(columns)] * len(columns)
+    return size, [w * available // total for w in natural]
 
 
 def _table_card(
@@ -912,6 +904,13 @@ def build_note_body(bundle: ScriptBundle) -> str:
     for index, page in enumerate(script.pages, start=1):
         lines.append(f"{index:02d}｜{page['heading']}")
         lines.append(page["body"])
+        if page.get("type") == "table":
+            table = page.get("table") or {}
+            lines.extend("- " + "｜".join(row) for row in table.get("rows", []))
+        elif page.get("type") == "steps":
+            lines.extend(f"{i}. {step}" for i, step in enumerate(page.get("steps", []), 1))
+        elif page.get("type") == "checklist":
+            lines.extend(f"- {item}" for item in page.get("items", []))
         lines.append("")
     if script.closing:
         lines.extend([f"💬 {script.closing}", ""])

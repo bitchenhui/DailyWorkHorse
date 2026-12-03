@@ -96,6 +96,7 @@ def build_script_bundle() -> ScriptBundle:
         avoid=avoid,
         # 主人给定的补充数字（数字纪律白名单），不给就是空串。
         extra_numbers=os.environ.get(EXTRA_NUMBERS_ENV, "").strip(),
+        topic_override=topic,
     )
     # 耗时与 completion tokens（generate 内部可能重试，tokens 是最后一次
     # 响应的）：拿到这两个数，才好判断要不要用 LLM_THINKING=off 关思考。
