@@ -115,6 +115,6 @@ id: orca-multi-agent-orchestration
 做了什么: 开始接触 Orca，用 Orca + CC Switch 把所有模型和 agent 能力编排到一起
 结果: Grok bot、dots 的体验都没有 Orca 的 bots 好用；Orca 的工作流编排天生适合多 agent 和多模型的使用；Orca + CC Switch 可以把所有模型和 agent 能力都用到，还完美支持手机远程
 教训或结论: 多 agent 的关键不是再多一个模型，而是有一个能把它们编排起来的调度层
-截图:
+截图: assets/screenshots/orca.png
 标签: Orca, 多agent, 编排, Grok bot, dots, 手机远程
 status: ok
