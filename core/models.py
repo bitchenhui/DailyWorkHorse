@@ -220,6 +220,8 @@ class ScriptPage(_ScriptPageBase, total=False):
 
     type: str             # 卡型，缺省视为 point
     image: str            # 截图路径（相对仓库根，放 assets/screenshots/），可空
+    image_fit: str        # contain / cover-top
+    heading_highlights: list[tuple[int, int]]
     table: ScriptTable    # type=table 必填
     steps: list[str]      # type=steps 必填，3–5 步
     items: list[str]      # type=checklist 必填，3–5 条
@@ -242,11 +244,15 @@ class TopicBundle(Bundle):
     source_note: str = ""    # 主题来源备注（手动指定 / 自动选题），进封面小字
 
 
-class TitleCandidate(TypedDict):
+class _TitleCandidateBase(TypedDict):
     """一个标题候选：文案 + 起作用的钩子公式。"""
 
     text: str
     formula: str          # 数字 / 反常识 / 对照 / 身份代入 / 损失规避
+
+
+class TitleCandidate(_TitleCandidateBase, total=False):
+    highlights: list[tuple[int, int]]
 
 
 @dataclass
@@ -263,6 +269,7 @@ class ScriptCopy:
     closing: str = ""
     tags: list[str] = field(default_factory=list)
     cover_image: str = ""      # 封面配图路径（相对仓库根，放 assets/screenshots/），可空
+    image_fit: str = ""        # 封面配图的缩放方式
 
 
 @dataclass

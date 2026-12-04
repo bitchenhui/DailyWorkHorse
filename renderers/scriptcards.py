@@ -1,18 +1,7 @@
 """爆点脚本图卡渲染：1080×1440 竖版「封面 + 攻略页 + 互动收尾」。
 
-视觉走「工程师的示波器」：近黑深蓝灰底、荧光青绿强调色、粗黑体标题、
-每页顶部一条波形刻度线、右下角页码。与 ``topiccards`` 的暖色纸感刻意
-拉开——读者一眼能分清「茶余饭后的聊天」和「仪表盘上的读数」是两个栏目。
-
-攻略形态的页面按 ``type`` 分五种卡型：``point``（观点）、``screenshot``
-（截图为主、字为辅）、``table``（深色对比表）、``steps``（竖排步骤）、
-``checklist``（青绿方框清单）；封面可带 ``cover_image`` 配图。载荷不完整
-的页一律退回观点卡并记日志——降级但完整，好过整期渲染失败。
-
-标题与热点 chip 里的英文/数字自动用强调色高亮（仓库名、数字天然是
-「关键词」），这是确定性规则，不依赖猜关键词。版式纪律与其它渲染器
-一致：所有绘制文本先 ``sanitize``，内容高度先测量再落位，留白落在
-版面结构之外而不是卡片内部。
+默认使用深色示波器排版，也可预览新版深色和浅色版式。支持观点、截图、
+表格、步骤与清单卡；未知卡型或不完整的载荷按观点卡绘制。
 """
 
 from __future__ import annotations
@@ -21,25 +10,14 @@ import json
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 from core.config import PROJECT_ROOT
 from core.console import safe_print
 from core.models import Experience, ScriptBundle, ScriptPage
 from renderers.base import CopyField, ImageAsset, RenderResult
 from renderers.fonts import fit_font_size, load_font, sanitize, text_width, wrap
-from renderers.theme import (
-    SCRIPT_ACCENT,
-    SCRIPT_ACCENT_DIM,
-    SCRIPT_ANGLE,
-    SCRIPT_BG,
-    SCRIPT_BODY,
-    SCRIPT_INK,
-    SCRIPT_LINE,
-    SCRIPT_MUTED,
-    SCRIPT_PANEL,
-    SCRIPT_ZEBRA,
-)
+from renderers.theme import DARK, ScriptTheme, select_script_theme
 
 PLATFORM = "xhs_script"
 PLATFORM_LABEL = "小红书·脚本"
@@ -50,111 +28,56 @@ DEFAULT_DISCLAIMER = "以上是我个人的实践和观点，有问题欢迎评�
 
 WIDTH = 1080
 HEIGHT = 1440
-MARGIN = 84
-CONTENT_WIDTH = WIDTH - MARGIN * 2
 
-# 顶部波形装饰线。
-WAVE_Y = 96
-WAVE_AMPLITUDE = 16
-WAVE_STEP = 14
-
-# 观点页内容块的上下界：波形线和页码占掉两头，中间留给正文。
-POINT_TOP_LIMIT = 240
-POINT_BOTTOM_LIMIT = HEIGHT - 200
-
-HEADING_MAX_LINES = 2
-HEADING_LINE_HEIGHT = 88
-BODY_LINE_HEIGHT = 64
-HEADING_BODY_GAP = 56
-
-# 有截图的页：正文压缩到上半区，下半区给图。
-SHOT_MAX_WIDTH = 900
-SHOT_BODY_MAX_LINES = 5
-SHOT_BODY_FONT = 38
-SHOT_BODY_LINE_HEIGHT = 58
-
-# 没截图的页：正文放大排版撑满中段。行数上限按内容区高度反推：
-# 2 行小标题(176) + 间距(56) + N 行正文(72N) ≤ 上下界之间的 1000px → N ≤ 10。
-PLAIN_BODY_FONT = 46
-PLAIN_BODY_LINE_HEIGHT = 72
-PLAIN_BODY_MAX_LINES = 10
-
-# ==== 攻略卡型（screenshot / table / steps / checklist）的排版参数 ====
-# 顶部小标题统一 1 行、按字数缩字号：这些卡的信息主体是图/表/清单，
-# 标题只做路标，不抢版面。
-CARD_HEADING_FONT = 54
-CARD_HEADING_MIN_FONT = 40
-# 引导正文（表格页的下方说明、步骤/清单页的引入行）。
-LEDE_FONT = 34
-LEDE_LINE_HEIGHT = 50
-LEDE_MAX_LINES = 2
-LEDE_GAP = 40
-
-# screenshot 卡：标题 + 截图 + 图下说明整块居中；图下说明与圆角框底缘的间距。
-SHOT_CARD_CAPTION_FONT = 32
-SHOT_CARD_CAPTION_LINE_HEIGHT = 44
-SHOT_CARD_CAPTION_MAX_LINES = 3
-SHOT_CAPTION_GAP = 36
-
-# 封面配图：标题块下方的圆角框，高度约 520px（放不下时收缩）。
-COVER_IMAGE_HEIGHT = 520
-COVER_IMAGE_BOTTOM = 1200
-COVER_IMAGE_WITH_TITLE_MAX_LINES = 2
-
-# table 卡。
-TABLE_HEADER_FONT = 34
-TABLE_CELL_FONT = 34
-TABLE_CELL_MIN_FONT = 8
-TABLE_CELL_PAD_X = 24
-TABLE_ROW_HEIGHT = 62
-TABLE_HEADER_ROW_HEIGHT = 64
-TABLE_CAPTION_FONT = 32
-TABLE_CAPTION_LINE_HEIGHT = 44
-TABLE_CAPTION_MAX_LINES = 2
-TABLE_MIN_COL_WIDTH = 120
-
-# steps / checklist 卡。
-STEP_CIRCLE_RADIUS = 26
-STEP_NUMBER_FONT = 30
-STEP_TEXT_FONT = 36
-STEP_TEXT_LINE_HEIGHT = 50
-STEP_TEXT_MAX_LINES = 2
-STEP_GAP = 26
-CHECKBOX_SIZE = 40
-CHECKBOX_RADIUS = 8
-CHECKBOX_OUTLINE = 3
-ITEM_TEXT_FONT = 36
-ITEM_TEXT_LINE_HEIGHT = 50
-ITEM_TEXT_MAX_LINES = 2
-ITEM_GAP = 26
+# 调用方沿用这些默认主题的排版参数。
+CONTENT_WIDTH = DARK.content_width
+PLAIN_BODY_FONT = DARK.plain_body_font
+PLAIN_BODY_MAX_LINES = DARK.plain_body_max_lines
+SHOT_BODY_FONT = DARK.shot_body_font
+SHOT_BODY_MAX_LINES = DARK.shot_body_max_lines
+TABLE_CELL_FONT = DARK.table_cell_font
 
 
-def _canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
-    image = Image.new("RGB", (WIDTH, HEIGHT), SCRIPT_BG)
+def _canvas(theme: ScriptTheme = DARK) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    image = Image.new("RGB", (WIDTH, HEIGHT), theme.background)
     return image, ImageDraw.Draw(image)
 
 
-def _draw_wave(draw: ImageDraw.ImageDraw) -> None:
+def _draw_header(draw: ImageDraw.ImageDraw, index: int, total: int, theme: ScriptTheme) -> None:
+    if theme.progress:
+        y = theme.progress_y
+        height = theme.progress_height
+        end = theme.margin + round(theme.content_width * index / total)
+        draw.rounded_rectangle(
+            (theme.margin, y, WIDTH - theme.margin, y + height),
+            radius=height // 2, fill=theme.line,
+        )
+        draw.rounded_rectangle(
+            (theme.margin, y, end, y + height),
+            radius=height // 2, fill=theme.accent,
+        )
+        return
+
     """每页顶部一条「波形 + 刻度」装饰线：示波器扫描线的既视感。"""
     points = []
-    x = MARGIN
-    while x <= WIDTH - MARGIN:
+    x = theme.margin
+    while x <= WIDTH - theme.margin:
         # 一段正弦波叠一段平线，像信号在跳。
-        phase = (x - MARGIN) / 160.0
-        if int((x - MARGIN) / 160.0) % 2 == 0:
-            y = WAVE_Y + WAVE_AMPLITUDE * math.sin(phase * 2 * math.pi)
+        phase = (x - theme.margin) / 160.0
+        if int((x - theme.margin) / 160.0) % 2 == 0:
+            y = theme.wave_y + theme.wave_amplitude * math.sin(phase * 2 * math.pi)
         else:
-            y = WAVE_Y
+            y = theme.wave_y
         points.append((x, y))
-        x += WAVE_STEP
-    draw.line(points, fill=SCRIPT_ACCENT_DIM, width=3)
+        x += theme.wave_step
+    draw.line(points, fill=theme.accent_dim, width=3)
     # 刻度：波形下方一排短竖线。
-    tick_x = MARGIN
-    while tick_x <= WIDTH - MARGIN:
-        draw.line((tick_x, WAVE_Y + 34, tick_x, WAVE_Y + 44), fill=SCRIPT_LINE, width=2)
+    tick_x = theme.margin
+    while tick_x <= WIDTH - theme.margin:
+        draw.line((tick_x, theme.wave_y + 34, tick_x, theme.wave_y + 44), fill=theme.line, width=2)
         tick_x += 60
     draw.line(
-        (MARGIN, WAVE_Y + 40, WIDTH - MARGIN, WAVE_Y + 40), fill=SCRIPT_LINE, width=2
+        (theme.margin, theme.wave_y + 40, WIDTH - theme.margin, theme.wave_y + 40), fill=theme.line, width=2
     )
 
 
@@ -164,41 +87,90 @@ def _is_highlight(char: str) -> bool:
 
 
 def _draw_mixed_line(
-    draw: ImageDraw.ImageDraw, xy: tuple[int, int], line: str, font, base: str
+    draw: ImageDraw.ImageDraw, xy: tuple[int, int], line: str, font, base: str,
+    theme: ScriptTheme = DARK,
 ) -> None:
     """绘制一行文本，其中 ASCII 字母/数字用强调色。"""
+    if theme.block_highlights:
+        draw.text(xy, line, font=font, fill=base)
+        return
     x, y = xy
     run = ""
     accent = _is_highlight(line[0]) if line else False
     for char in line:
         char_accent = _is_highlight(char)
         if char_accent != accent and run:
-            draw.text((x, y), run, font=font, fill=SCRIPT_ACCENT if accent else base)
+            draw.text((x, y), run, font=font, fill=theme.accent if accent else base)
             x += text_width(run, font)
             run = ""
             accent = char_accent
         run += char
     if run:
-        draw.text((x, y), run, font=font, fill=SCRIPT_ACCENT if accent else base)
+        draw.text((x, y), run, font=font, fill=theme.accent if accent else base)
 
 
 def _draw_mixed_lines(
     draw: ImageDraw.ImageDraw, xy: tuple[int, int], lines: list[str], font,
     base: str, line_height: int,
+    theme: ScriptTheme = DARK,
 ) -> int:
     """逐行绘制混色文本，返回下一行的 y 坐标。"""
     x, y = xy
     for line in lines:
-        _draw_mixed_line(draw, (x, y), line, font, base)
+        _draw_mixed_line(draw, (x, y), line, font, base, theme=theme)
         y += line_height
     return y
 
 
-def _page_number(draw: ImageDraw.ImageDraw, index: int, total: int) -> None:
+def _draw_title_lines(
+    draw: ImageDraw.ImageDraw, xy: tuple[int, int], lines: list[str],
+    text: str, spans: list[tuple[int, int]], font, line_height: int, theme: ScriptTheme,
+) -> int:
+    if not theme.block_highlights:
+        return _draw_mixed_lines(draw, xy, lines, font, theme.ink, line_height, theme)
+
+    # 字体清洗会去掉部分字形，先把原始区间映射到实际绘制的纯文本。
+    highlights = [
+        (len(sanitize(text[:start] + "X")) - 1, len(sanitize(text[:end])))
+        for start, end in spans
+    ]
+    clean = sanitize(text)
+    offset = 0
+    x, y = xy
+    for line in lines:
+        visible = line.removesuffix("…") if not clean.startswith(line, offset) else line
+        start = clean.find(visible, offset)
+        segments = []
+        if start >= 0:
+            offset = start + len(visible)
+            for index, (left, right) in enumerate(highlights):
+                a, b = max(left, start) - start, min(right, offset) - start
+                if a >= b:
+                    continue
+                run_x = x + text_width(line[:a], font)
+                keyword = line[a:b]
+                end_x = x + text_width(line[:b], font)
+                _, top, _, bottom = font.getbbox(line)
+                draw.rounded_rectangle(
+                    (run_x, y + top - 5, end_x, y + bottom + 5),
+                    radius=7, fill=theme.accent if index % 2 == 0 else theme.accent2,
+                )
+                segments.append((run_x, keyword))
+        draw.text((x, y), line, font=font, fill=theme.ink, stroke_width=theme.title_stroke)
+        for run_x, keyword in segments:
+            draw.text(
+                (run_x, y), keyword, font=font, fill=theme.highlight_ink,
+                stroke_width=theme.title_stroke,
+            )
+        y += line_height
+    return y
+
+
+def _page_number(draw: ImageDraw.ImageDraw, index: int, total: int, theme: ScriptTheme = DARK) -> None:
     text = f"{index:02d} / {total:02d}"
-    font = load_font(28, bold=True)
+    font = load_font(theme.page_number_font, bold=True)
     width = text_width(text, font)
-    draw.text((WIDTH - MARGIN - width, 1330), text, font=font, fill=SCRIPT_MUTED)
+    draw.text((WIDTH - theme.margin - width, 1330), text, font=font, fill=theme.muted)
 
 
 def _big_title_font(text: str, tiers: tuple[tuple[int, int, int], ...]):
@@ -227,16 +199,16 @@ def _resolve_cover_image(bundle: ScriptBundle) -> Path | None:
     return path
 
 
-def _cover_card(bundle: ScriptBundle, total: int) -> Image.Image:
-    image, draw = _canvas()
-    _draw_wave(draw)
+def _cover_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> Image.Image:
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, 1, total, theme)
     script = bundle.script
     cover_shot = _resolve_cover_image(bundle)
 
     # 热点 chip：hot_ref 截断到一行，放不下就缩字号，绝不顶出画布。
     chip_text = sanitize(script.hot_ref) or "本期热点"
     chip_font = fit_font_size(
-        chip_text, CONTENT_WIDTH - 64, 30, 18, bold=True
+        chip_text, theme.content_width - 64, theme.chip_font, 18, bold=True
     )
     chip_width = int(text_width(chip_text, chip_font)) + 56
     chip_height = chip_font.size + 26
@@ -245,12 +217,12 @@ def _cover_card(bundle: ScriptBundle, total: int) -> Image.Image:
     # 留出 ~520px，3 行标题会把图挤到身份行上。
     title = sanitize(bundle.social_title)
     title_font, title_line_height = _big_title_font(
-        title, ((8, 96, 132), (13, 84, 116), (20, 72, 100))
+        title, theme.title_tiers
     )
     title_lines = wrap(
-        title, title_font, CONTENT_WIDTH,
+        title, title_font, theme.content_width,
         max_lines=(
-            COVER_IMAGE_WITH_TITLE_MAX_LINES
+            theme.cover_image_with_title_max_lines
             if cover_shot
             else 3
         ),
@@ -258,78 +230,85 @@ def _cover_card(bundle: ScriptBundle, total: int) -> Image.Image:
     )
 
     # 切入角度一句话：第二钩子，比正文亮一档。
-    angle_font = load_font(34)
+    angle_font = load_font(theme.angle_font)
     angle_lines = (
         wrap(
-            sanitize(script.angle), angle_font, CONTENT_WIDTH,
+            sanitize(script.angle), angle_font, theme.content_width,
             max_lines=2, avoid_line_start=True,
         )
         if script.angle
         else []
     )
 
+    title_gap = theme.cover_title_gap
+    angle_gap = theme.cover_angle_gap
     if cover_shot:
         # 有封面图：标题块贴顶（170），把整段竖直空间让给图。
-        top = 170
+        top = theme.cover_shot_top
     else:
         # chip + 标题 + 角度是一整块，在 170–1180 之间垂直居中：块短时上下
         # 留白对称（而不是全部堆在顶部、下半张卡空着），块长时贴顶。
-        TITLE_GAP = 64
-        ANGLE_GAP = 36
         block_height = (
             chip_height
-            + TITLE_GAP
+            + title_gap
             + len(title_lines) * title_line_height
-            + (ANGLE_GAP + len(angle_lines) * 52 if angle_lines else 0)
+            + (angle_gap + len(angle_lines) * 52 if angle_lines else 0)
         )
         top = 170 + max(0, (1180 - 170 - block_height) // 2)
-    TITLE_GAP = 64
-    ANGLE_GAP = 36
 
     draw.rounded_rectangle(
-        (MARGIN, top, MARGIN + chip_width, top + chip_height),
-        radius=10,
-        fill=SCRIPT_PANEL,
-        outline=SCRIPT_ACCENT_DIM,
+        (theme.margin, top, theme.margin + chip_width, top + chip_height),
+        radius=theme.chip_radius,
+        fill=theme.chip_fill,
+        outline=theme.chip_outline,
         width=2,
     )
-    _draw_mixed_line(draw, (MARGIN + 28, top + 13), chip_text, chip_font, SCRIPT_ACCENT)
+    _draw_mixed_line(draw, (theme.margin + 28, top + 13), chip_text, chip_font, theme.chip_ink, theme=theme)
 
-    y = _draw_mixed_lines(
-        draw, (MARGIN, top + chip_height + TITLE_GAP),
-        title_lines, title_font, SCRIPT_INK, title_line_height,
+    title_spans = script.titles[0].get("highlights", []) if script.titles else []
+    y = _draw_title_lines(
+        draw, (theme.margin, top + chip_height + title_gap), title_lines,
+        bundle.social_title, title_spans, title_font, title_line_height, theme,
     )
     if angle_lines:
         _draw_mixed_lines(
-            draw, (MARGIN, y + ANGLE_GAP), angle_lines, angle_font, SCRIPT_ANGLE, 52
+            draw, (theme.margin, y + angle_gap), angle_lines, angle_font, theme.angle, 52,
+            theme=theme,
         )
-        y += ANGLE_GAP + len(angle_lines) * 52
+        y += angle_gap + len(angle_lines) * 52
 
-    if cover_shot:
+    if cover_shot and theme.large_shots:
+        shot_top = y + 26
+        shot_height = min(theme.cover_image_height, theme.cover_image_bottom - shot_top)
+        _paste_feature_shot(
+            image, cover_shot, shot_top, shot_height, script.image_fit, theme,
+        )
+    elif cover_shot:
         # 截图放在标题块下方的圆角框里：等比缩放居中，高度约 520px，
         # 标题块太长放不下时收缩高度，绝不压到身份行。
         _paste_shot(
             image, cover_shot,
-            int(y) + 36, COVER_IMAGE_BOTTOM,
+            int(y) + 36, theme.cover_image_bottom,
             framed=True,
-            max_h=COVER_IMAGE_HEIGHT,
+            max_h=theme.cover_image_height, theme=theme,
         )
 
     # 一行身份小字：来自 persona「我是谁」第一句。固定在 footer 上方，
     # 作为底部锚点，与居中的标题块拉开呼吸感。
     if bundle.identity:
         identity_lines = wrap(
-            sanitize(bundle.identity), load_font(28), CONTENT_WIDTH,
+            sanitize(bundle.identity), load_font(theme.identity_font), theme.content_width,
             max_lines=1, avoid_line_start=True,
         )
         _draw_mixed_lines(
-            draw, (MARGIN, 1240), identity_lines, load_font(28), SCRIPT_MUTED, 40
+            draw, (theme.margin, 1240), identity_lines, load_font(theme.identity_font), theme.muted, 40,
+            theme=theme,
         )
 
     source_label = "实践分享" if bundle.source_note == "手动指定" else bundle.source_note
     footer = f"{bundle.date_text} · {source_label}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, 1, total)
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, 1, total, theme=theme)
     return image
 
 
@@ -364,6 +343,7 @@ def _paste_shot(
     bottom: int,
     framed: bool = False,
     max_h: int | None = None,
+    theme: ScriptTheme = DARK,
 ) -> tuple[int, int, int, int]:
     """截图等比缩放进圆角框，最大宽 900px，上下界内居中。
 
@@ -373,7 +353,7 @@ def _paste_shot(
     ``(x, y, 宽, 高)``，调用方据此把后续内容排在框底之下。
     """
     shot = Image.open(shot_path).convert("RGB")
-    max_w = min(SHOT_MAX_WIDTH, CONTENT_WIDTH)
+    max_w = min(theme.shot_max_width, theme.content_width)
     limit_h = max(120, bottom - top)
     if max_h is not None:
         limit_h = min(limit_h, max_h)
@@ -386,91 +366,148 @@ def _paste_shot(
     x = (WIDTH - frame_w) // 2
     y = top + max(0, (bottom - top - frame_h) // 2)
 
-    if framed:
+    if framed and theme.shadows:
         # 投影感：框下方 10px 一块更深的圆角色块，只露下缘和右缘。
         ImageDraw.Draw(image).rounded_rectangle(
             (x + 6, y + 10, x + frame_w + 6, y + frame_h + 10),
-            radius=22, fill="#05070d",
+            radius=theme.radius, fill=theme.shadow,
         )
 
     # 圆角：先在面板色上贴图，再用圆角蒙版整体盖回去。
-    panel = Image.new("RGB", (frame_w, frame_h), SCRIPT_PANEL)
+    panel = Image.new("RGB", (frame_w, frame_h), theme.panel)
     panel.paste(shot, (12, 12))
     mask = Image.new("L", (frame_w, frame_h), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, frame_w, frame_h), radius=22, fill=255
+        (0, 0, frame_w, frame_h), radius=theme.radius, fill=255
     )
     image.paste(panel, (x, y), mask)
 
     if framed:
         ImageDraw.Draw(image).rounded_rectangle(
             (x, y, x + frame_w, y + frame_h),
-            radius=22, outline=SCRIPT_ACCENT_DIM, width=2,
+            radius=theme.radius, outline=theme.accent_dim, width=2,
         )
     return x, y, frame_w, frame_h
 
 
-def _point_card(
-    bundle: ScriptBundle, page: ScriptPage, index: int, total: int
-) -> Image.Image:
-    image, draw = _canvas()
-    _draw_wave(draw)
+def _cover_top_box(width: int, height: int) -> tuple[int, int, int, int]:
+    """截取顶部 4:3，超宽图保持水平居中。"""
+    crop_width = min(width, max(1, round(height * 4 / 3)))
+    crop_height = min(height, max(1, round(width * 3 / 4)))
+    left = (width - crop_width) // 2
+    return left, 0, left + crop_width, crop_height
 
-    heading_font = load_font(60, bold=True)
+
+def _paste_feature_shot(
+    image: Image.Image, path: Path, top: int, height: int, fit: str, theme: ScriptTheme,
+) -> None:
+    """新版截图满宽嵌卡，保留顶部内容，浅色主题外加白底卡片。"""
+    with Image.open(path) as source:
+        shot = source.convert("RGB")
+    size = (theme.content_width, height)
+    if (fit or theme.image_fit) == "cover-top":
+        shot = ImageOps.fit(
+            shot.crop(_cover_top_box(*shot.size)), size, Image.Resampling.LANCZOS,
+            centering=(0.5, 0.0),
+        )
+    else:
+        shot.thumbnail(size, Image.Resampling.LANCZOS)
+        panel = Image.new("RGB", size, theme.panel)
+        panel.paste(shot, ((size[0] - shot.width) // 2, (size[1] - shot.height) // 2))
+        shot = panel
+
+    x = theme.margin
+    shot_box = (x, top, x + size[0] - 1, top + height - 1)
+    shell = shot_box
+    shell_radius = theme.radius
+    if theme.shot_shell_margin:
+        shell = (theme.shot_shell_margin, top - 16, WIDTH - theme.shot_shell_margin, top + height + 16)
+        shell_radius = theme.shot_shell_radius
+    if theme.shadows:
+        shadow = Image.new("L", image.size)
+        shifted = (shell[0], shell[1] + 12, shell[2], shell[3] + 12)
+        ImageDraw.Draw(shadow).rounded_rectangle(shifted, shell_radius, fill=75)
+        image.paste(theme.shadow, (0, 0, *image.size), shadow.filter(ImageFilter.GaussianBlur(18)))
+    draw = ImageDraw.Draw(image)
+    if theme.shot_shell_margin:
+        draw.rounded_rectangle(shell, shell_radius, fill=theme.panel, outline=theme.shot_border)
+    mask = Image.new("L", size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, height - 1), theme.radius, fill=255)
+    image.paste(shot, (x, top), mask)
+    draw.rounded_rectangle(shot_box, theme.radius, outline=theme.shot_border, width=2)
+
+
+def _point_card(
+    bundle: ScriptBundle, page: ScriptPage, index: int, total: int,
+    theme: ScriptTheme = DARK,
+) -> Image.Image:
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, index, total, theme)
+
+    heading_font = load_font(theme.point_heading_font, bold=True)
     heading_lines = wrap(
-        sanitize(page["heading"]), heading_font, CONTENT_WIDTH,
-        max_lines=HEADING_MAX_LINES, avoid_line_start=True,
+        sanitize(page["heading"]), heading_font, theme.content_width,
+        max_lines=theme.heading_max_lines, avoid_line_start=True,
     )
 
     shot_path = _resolve_shot(_experience_for(bundle, page))
     if shot_path:
         # 有截图：正文压缩到上半区（少行数、小字号），下半区留给图。
         # heading 只在这个分支画一次——无截图分支按块居中时自己画。
-        y = _draw_mixed_lines(
-            draw, (MARGIN, POINT_TOP_LIMIT), heading_lines, heading_font, SCRIPT_INK,
-            HEADING_LINE_HEIGHT,
+        y = _draw_title_lines(
+            draw, (theme.margin, theme.point_top_limit), heading_lines,
+            page["heading"], page.get("heading_highlights", []), heading_font,
+            theme.heading_line_height, theme,
         )
-        body_font = load_font(SHOT_BODY_FONT)
+        body_font = load_font(theme.shot_body_font)
         body_lines = wrap(
-            sanitize(page["body"]), body_font, CONTENT_WIDTH,
-            max_lines=SHOT_BODY_MAX_LINES, avoid_line_start=True,
+            sanitize(page["body"]), body_font, theme.content_width,
+            max_lines=theme.shot_body_max_lines, avoid_line_start=True,
         )
         y = _draw_mixed_lines(
-            draw, (MARGIN, y + HEADING_BODY_GAP), body_lines, body_font, SCRIPT_BODY,
-            SHOT_BODY_LINE_HEIGHT,
+            draw, (theme.margin, y + theme.heading_body_gap), body_lines, body_font, theme.body,
+            theme.shot_body_line_height, theme=theme,
         )
-        _paste_shot(image, shot_path, y + 40, POINT_BOTTOM_LIMIT + 30)
+        if theme.large_shots:
+            shot_top = y + 36
+            _paste_feature_shot(
+                image, shot_path, shot_top, theme.point_bottom_limit - shot_top,
+                page.get("image_fit", ""), theme,
+            )
+        else:
+            _paste_shot(image, shot_path, y + 40, theme.point_bottom_limit + 30, theme=theme)
     else:
         # 没截图：正文放大排版，在上下界之间居中；不画占位框。
-        body_font = load_font(PLAIN_BODY_FONT)
+        body_font = load_font(theme.plain_body_font)
         body_lines = wrap(
-            sanitize(page["body"]), body_font, CONTENT_WIDTH,
-            max_lines=PLAIN_BODY_MAX_LINES, avoid_line_start=True,
+            sanitize(page["body"]), body_font, theme.content_width,
+            max_lines=theme.plain_body_max_lines, avoid_line_start=True,
         )
         block_height = (
-            len(heading_lines) * HEADING_LINE_HEIGHT
-            + HEADING_BODY_GAP
-            + len(body_lines) * PLAIN_BODY_LINE_HEIGHT
+            len(heading_lines) * theme.heading_line_height
+            + theme.heading_body_gap
+            + len(body_lines) * theme.plain_body_line_height
         )
-        block_y = POINT_TOP_LIMIT + max(
-            0, (POINT_BOTTOM_LIMIT - POINT_TOP_LIMIT - block_height) // 2
+        block_y = theme.point_top_limit + max(
+            0, (theme.point_bottom_limit - theme.point_top_limit - block_height) // 2
         )
-        _draw_mixed_lines(
-            draw, (MARGIN, block_y), heading_lines, heading_font, SCRIPT_INK,
-            HEADING_LINE_HEIGHT,
+        _draw_title_lines(
+            draw, (theme.margin, block_y), heading_lines,
+            page["heading"], page.get("heading_highlights", []), heading_font,
+            theme.heading_line_height, theme,
         )
         _draw_mixed_lines(
             draw,
-            (MARGIN, block_y + len(heading_lines) * HEADING_LINE_HEIGHT + HEADING_BODY_GAP),
+            (theme.margin, block_y + len(heading_lines) * theme.heading_line_height + theme.heading_body_gap),
             body_lines,
             body_font,
-            SCRIPT_BODY,
-            PLAIN_BODY_LINE_HEIGHT,
+            theme.body,
+            theme.plain_body_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, index, total)
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
     return image
 
 
@@ -485,38 +522,43 @@ def _resolve_page_image(page: ScriptPage) -> Path | None:
     return path if path.is_file() else None
 
 
-def _card_heading_font(page: ScriptPage):
+def _card_heading_font(page: ScriptPage, theme: ScriptTheme = DARK):
     """攻略卡型统一的小标题字体：1 行、按字数缩字号，只做路标不抢版面。"""
     heading = sanitize(page["heading"]) or "（无标题）"
     return fit_font_size(
-        heading, CONTENT_WIDTH, CARD_HEADING_FONT, CARD_HEADING_MIN_FONT, bold=True
+        heading, theme.content_width, theme.card_heading_font, theme.card_heading_min_font, bold=True
     )
 
 
-def _heading_height(page: ScriptPage) -> int:
+def _heading_height(page: ScriptPage, theme: ScriptTheme = DARK) -> int:
     """小标题占的行高：字号 + 一截呼吸。计入整块高度才能正确居中。"""
-    return int(_card_heading_font(page).size) + 16
+    return int(_card_heading_font(page, theme=theme).size) + 16
 
 
 def _draw_card_heading(
-    draw: ImageDraw.ImageDraw, page: ScriptPage, top: int
+    draw: ImageDraw.ImageDraw, page: ScriptPage, top: int,
+    theme: ScriptTheme = DARK,
 ) -> int:
     """在 ``top`` 处画小标题，返回标题块底部的 y。"""
     heading = sanitize(page["heading"]) or "（无标题）"
-    font = _card_heading_font(page)
-    _draw_mixed_line(draw, (MARGIN, top), heading, font, SCRIPT_INK)
-    return top + _heading_height(page)
+    font = _card_heading_font(page, theme=theme)
+    _draw_title_lines(
+        draw, (theme.margin, top), [heading], page["heading"],
+        page.get("heading_highlights", []), font, _heading_height(page, theme), theme,
+    )
+    return top + _heading_height(page, theme=theme)
 
 
-def _centered_block_top(block_h: int) -> int:
+def _centered_block_top(block_h: int, theme: ScriptTheme = DARK) -> int:
     """标题 + 内容整块在内容区垂直居中；块比可用高度还高时贴顶排。"""
-    available = POINT_BOTTOM_LIMIT - POINT_TOP_LIMIT
-    return POINT_TOP_LIMIT + max(0, (available - block_h) // 2)
+    available = theme.point_bottom_limit - theme.point_top_limit
+    return theme.point_top_limit + max(0, (available - block_h) // 2)
 
 
 def _screenshot_card(
     bundle: ScriptBundle, page: ScriptPage, shot_path: Path,
     index: int, total: int,
+    theme: ScriptTheme = DARK,
 ) -> Image.Image:
     """截图页：小标题 + 截图 + 图下说明是一个块，整块在内容区垂直居中。
 
@@ -524,61 +566,69 @@ def _screenshot_card(
     到不了卡面的 60% 也照居中排——不留图与文字之间的悬空带，那比图
     小一点更难看。说明与圆角框底缘留 36px。
     """
-    image, draw = _canvas()
-    _draw_wave(draw)
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, index, total, theme)
 
     # 图下说明：2–3 行，字号比观点页正文小一档——这页的主角是图。
-    caption_font = load_font(SHOT_CARD_CAPTION_FONT)
+    caption_font = load_font(theme.shot_card_caption_font)
     caption_lines = wrap(
-        sanitize(page["body"]), caption_font, CONTENT_WIDTH,
-        max_lines=SHOT_CARD_CAPTION_MAX_LINES, avoid_line_start=True,
+        sanitize(page["body"]), caption_font, theme.content_width,
+        max_lines=theme.shot_card_caption_max_lines, avoid_line_start=True,
     )
-    caption_h = len(caption_lines) * SHOT_CARD_CAPTION_LINE_HEIGHT
-    heading_h = _heading_height(page)
+    caption_h = len(caption_lines) * theme.shot_card_caption_line_height
+    heading_h = _heading_height(page, theme=theme)
 
-    with Image.open(shot_path) as probe:
-        shot_w, shot_h = probe.width, probe.height
-    # 图按剩余高度缩：标题行、间距、说明先扣掉，剩下的全是图的。
-    max_img_h = max(
-        120,
-        (POINT_BOTTOM_LIMIT - POINT_TOP_LIMIT)
-        - heading_h - HEADING_BODY_GAP - SHOT_CAPTION_GAP - caption_h,
-    )
-    scale = min(
-        min(SHOT_MAX_WIDTH, CONTENT_WIDTH) / shot_w,
-        max_img_h / shot_h,
-        1.0,
-    )
-    frame_h = int(shot_h * scale) + 24
-    block_h = heading_h + HEADING_BODY_GAP + frame_h + SHOT_CAPTION_GAP + caption_h
-    top = _centered_block_top(block_h)
-    _draw_card_heading(draw, page, top)
+    if theme.large_shots:
+        frame_h = theme.shot_card_height
+        block_h = heading_h + theme.heading_body_gap + frame_h + theme.shot_caption_gap + caption_h
+        top = 128 + max(0, (theme.shot_card_area_height - block_h) // 2)
+        frame_y = _draw_card_heading(draw, page, top, theme) + theme.heading_body_gap
+        _paste_feature_shot(image, shot_path, frame_y, frame_h, page.get("image_fit", ""), theme)
+    else:
+        with Image.open(shot_path) as probe:
+            shot_w, shot_h = probe.width, probe.height
+        # 图按剩余高度缩：标题行、间距、说明先扣掉，剩下的全是图的。
+        max_img_h = max(
+            120,
+            (theme.point_bottom_limit - theme.point_top_limit)
+            - heading_h - theme.heading_body_gap - theme.shot_caption_gap - caption_h,
+        )
+        scale = min(
+            min(theme.shot_max_width, theme.content_width) / shot_w,
+            max_img_h / shot_h,
+            1.0,
+        )
+        frame_h = int(shot_h * scale) + 24
+        block_h = heading_h + theme.heading_body_gap + frame_h + theme.shot_caption_gap + caption_h
+        top = _centered_block_top(block_h, theme=theme)
+        _draw_card_heading(draw, page, top, theme=theme)
 
-    image_top = top + heading_h + HEADING_BODY_GAP
-    _, frame_y, _, frame_h = _paste_shot(
-        image, shot_path, image_top, image_top + frame_h, framed=True,
-    )
+        image_top = top + heading_h + theme.heading_body_gap
+        _, frame_y, _, frame_h = _paste_shot(
+            image, shot_path, image_top, image_top + frame_h, framed=True, theme=theme,
+        )
     _draw_mixed_lines(
-        draw, (MARGIN, frame_y + frame_h + SHOT_CAPTION_GAP),
-        caption_lines, caption_font, SCRIPT_BODY, SHOT_CARD_CAPTION_LINE_HEIGHT,
+        draw, (theme.margin, frame_y + frame_h + theme.shot_caption_gap),
+        caption_lines, caption_font, theme.body, theme.shot_card_caption_line_height, theme=theme,
     )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, index, total)
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
     return image
 
 
 def _table_metrics(
-    columns: list[str], rows: list[list[str]]
+    columns: list[str], rows: list[list[str]],
+    theme: ScriptTheme = DARK,
 ) -> tuple[int, list[int]]:
     """挑一个让所有单元格单行放得下的字号，列宽按内容自适应。
 
     返回 (字号, 各列内容宽度)。列宽按该字号下的自然宽度等比放大到铺满
     内容区——内容长的列分到的空间也多，短列不会被平均主义浪费。
     """
-    available = CONTENT_WIDTH - TABLE_CELL_PAD_X * 2 * len(columns)
-    for size in range(TABLE_CELL_FONT, TABLE_CELL_MIN_FONT - 1, -2):
+    available = theme.content_width - theme.table_cell_pad_x * 2 * len(columns)
+    for size in range(theme.table_cell_font, theme.table_cell_min_font - 1, -2):
         font = load_font(size)
         header_font = load_font(size, bold=True)
         natural = [
@@ -599,227 +649,240 @@ def _table_metrics(
 
 
 def _table_card(
-    bundle: ScriptBundle, page: ScriptPage, index: int, total: int
+    bundle: ScriptBundle, page: ScriptPage, index: int, total: int,
+    theme: ScriptTheme = DARK,
 ) -> Image.Image:
     """对比表页：小标题 + 深色表格（青绿表头、行分隔线、极淡斑马纹）。"""
-    image, draw = _canvas()
-    _draw_wave(draw)
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, index, total, theme)
 
     table = page.get("table") or {}
     columns = [sanitize(c) for c in table.get("columns") or []]
     rows = [[sanitize(c) for c in row] for row in table.get("rows") or []]
     # 手改过的 JSON 列数可能不齐：按表头列数补齐/截断，网格才画得整齐。
     rows = [(row + [""] * len(columns))[: len(columns)] for row in rows]
-    size, widths = _table_metrics(columns, rows)
+    size, widths = _table_metrics(columns, rows, theme=theme)
     cell_font = load_font(size)
     header_font = load_font(size, bold=True)
 
-    caption_font = load_font(TABLE_CAPTION_FONT)
+    caption_font = load_font(theme.table_caption_font)
     caption_lines = wrap(
-        sanitize(page["body"]), caption_font, CONTENT_WIDTH,
-        max_lines=TABLE_CAPTION_MAX_LINES, avoid_line_start=True,
+        sanitize(page["body"]), caption_font, theme.content_width,
+        max_lines=theme.table_caption_max_lines, avoid_line_start=True,
     )
     # 标题 + 表格 + 说明是一个块，整块居中——标题不再钉在页顶、
     # 表格孤零零悬在中段。
     block_h = (
-        _heading_height(page)
-        + HEADING_BODY_GAP
-        + TABLE_HEADER_ROW_HEIGHT
-        + len(rows) * TABLE_ROW_HEIGHT
-        + (LEDE_GAP + len(caption_lines) * TABLE_CAPTION_LINE_HEIGHT
+        _heading_height(page, theme=theme)
+        + theme.heading_body_gap
+        + theme.table_header_row_height
+        + len(rows) * theme.table_row_height
+        + (theme.lede_gap + len(caption_lines) * theme.table_caption_line_height
            if caption_lines else 0)
     )
-    top = _centered_block_top(block_h)
-    _draw_card_heading(draw, page, top)
-    table_top = top + _heading_height(page) + HEADING_BODY_GAP
+    top = _centered_block_top(block_h, theme=theme)
+    _draw_card_heading(draw, page, top, theme=theme)
+    table_top = top + _heading_height(page, theme=theme) + theme.heading_body_gap
 
     # 表头行：面板底 + 青绿粗体字，底下一行分隔线压住与数据区的界线。
     draw.rectangle(
-        (MARGIN, table_top, WIDTH - MARGIN, table_top + TABLE_HEADER_ROW_HEIGHT),
-        fill=SCRIPT_PANEL,
+        (theme.margin, table_top, WIDTH - theme.margin, table_top + theme.table_header_row_height),
+        fill=theme.header_fill,
     )
-    x = MARGIN
+    x = theme.margin
     for i, column in enumerate(columns):
         draw.text(
-            (x + TABLE_CELL_PAD_X, table_top + (TABLE_HEADER_ROW_HEIGHT - size) // 2),
-            column, font=header_font, fill=SCRIPT_ACCENT,
+            (x + theme.table_cell_pad_x, table_top + (theme.table_header_row_height - size) // 2),
+            column, font=header_font, fill=theme.header_ink,
         )
-        x += widths[i] + TABLE_CELL_PAD_X * 2
-    header_bottom = table_top + TABLE_HEADER_ROW_HEIGHT
+        x += widths[i] + theme.table_cell_pad_x * 2
+    header_bottom = table_top + theme.table_header_row_height
     draw.line(
-        (MARGIN, header_bottom, WIDTH - MARGIN, header_bottom),
-        fill=SCRIPT_LINE, width=2,
+        (theme.margin, header_bottom, WIDTH - theme.margin, header_bottom),
+        fill=theme.header_rule, width=theme.header_rule_width,
     )
 
     for r, row in enumerate(rows):
-        row_top = header_bottom + r * TABLE_ROW_HEIGHT
+        row_top = header_bottom + r * theme.table_row_height
         if r % 2 == 1:
             # 斑马纹极淡：远看只是行感，近看才察觉隔行提亮。
             draw.rectangle(
-                (MARGIN, row_top, WIDTH - MARGIN, row_top + TABLE_ROW_HEIGHT),
-                fill=SCRIPT_ZEBRA,
+                (theme.margin, row_top, WIDTH - theme.margin, row_top + theme.table_row_height),
+                fill=theme.zebra,
             )
-        x = MARGIN
+        x = theme.margin
         for i, cell in enumerate(row[: len(columns)]):
             draw.text(
-                (x + TABLE_CELL_PAD_X, row_top + (TABLE_ROW_HEIGHT - size) // 2),
-                cell, font=cell_font, fill=SCRIPT_BODY,
+                (x + theme.table_cell_pad_x, row_top + (theme.table_row_height - size) // 2),
+                cell, font=cell_font, fill=theme.body,
             )
-            x += widths[i] + TABLE_CELL_PAD_X * 2
+            x += widths[i] + theme.table_cell_pad_x * 2
         draw.line(
-            (MARGIN, row_top + TABLE_ROW_HEIGHT, WIDTH - MARGIN,
-             row_top + TABLE_ROW_HEIGHT),
-            fill=SCRIPT_LINE, width=2,
+            (theme.margin, row_top + theme.table_row_height, WIDTH - theme.margin,
+             row_top + theme.table_row_height),
+            fill=theme.line, width=2,
         )
 
     if caption_lines:
         _draw_mixed_lines(
-            draw, (MARGIN, header_bottom + len(rows) * TABLE_ROW_HEIGHT + LEDE_GAP),
-            caption_lines, caption_font, SCRIPT_BODY, TABLE_CAPTION_LINE_HEIGHT,
+            draw, (theme.margin, header_bottom + len(rows) * theme.table_row_height + theme.lede_gap),
+            caption_lines, caption_font, theme.body, theme.table_caption_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, index, total)
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
     return image
 
 
 def _steps_card(
-    bundle: ScriptBundle, page: ScriptPage, index: int, total: int
+    bundle: ScriptBundle, page: ScriptPage, index: int, total: int,
+    theme: ScriptTheme = DARK,
 ) -> Image.Image:
     """步骤页：竖排步骤，每步左侧青绿圆形序号，步骤间细竖线相连。"""
-    image, draw = _canvas()
-    _draw_wave(draw)
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, index, total, theme)
 
     steps = [sanitize(s) for s in page.get("steps") or []]
-    text_font = load_font(STEP_TEXT_FONT)
-    text_x = MARGIN + STEP_CIRCLE_RADIUS * 2 + 28
-    text_width_avail = WIDTH - MARGIN - text_x
+    text_font = load_font(theme.step_text_font)
+    text_x = theme.margin + theme.step_circle_radius * 2 + 28
+    text_width_avail = WIDTH - theme.margin - text_x
     step_lines = [
         wrap(step, text_font, text_width_avail,
-             max_lines=STEP_TEXT_MAX_LINES, avoid_line_start=True)
+             max_lines=theme.step_text_max_lines, avoid_line_start=True)
         for step in steps
     ]
     slot_heights = [
-        len(lines) * STEP_TEXT_LINE_HEIGHT + STEP_GAP for lines in step_lines
+        len(lines) * theme.step_text_line_height + theme.step_gap for lines in step_lines
     ]
 
     # 引导正文 + 步骤块整体在内容区垂直居中：步骤少时不悬在顶部。
-    lede_font = load_font(LEDE_FONT)
+    lede_font = load_font(theme.lede_font)
     lede_lines = wrap(
-        sanitize(page["body"]), lede_font, CONTENT_WIDTH,
-        max_lines=LEDE_MAX_LINES, avoid_line_start=True,
+        sanitize(page["body"]), lede_font, theme.content_width,
+        max_lines=theme.lede_max_lines, avoid_line_start=True,
     )
     block_h = (
-        _heading_height(page)
-        + HEADING_BODY_GAP
-        + (len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP if lede_lines else 0)
-        + sum(slot_heights) - STEP_GAP
+        _heading_height(page, theme=theme)
+        + theme.heading_body_gap
+        + (len(lede_lines) * theme.lede_line_height + theme.lede_gap if lede_lines else 0)
+        + sum(slot_heights) - theme.step_gap
     )
-    top = _centered_block_top(block_h)
-    y = _draw_card_heading(draw, page, top) + HEADING_BODY_GAP
+    top = _centered_block_top(block_h, theme=theme)
+    y = _draw_card_heading(draw, page, top, theme=theme) + theme.heading_body_gap
 
     if lede_lines:
         y = _draw_mixed_lines(
-            draw, (MARGIN, y), lede_lines, lede_font, SCRIPT_BODY, LEDE_LINE_HEIGHT
-        ) + LEDE_GAP
+            draw, (theme.margin, y), lede_lines, lede_font, theme.body, theme.lede_line_height,
+            theme=theme,
+        ) + theme.lede_gap
 
-    number_font = load_font(STEP_NUMBER_FONT, bold=True)
-    circle_x = MARGIN + STEP_CIRCLE_RADIUS
+    number_font = load_font(theme.step_number_font, bold=True)
+    circle_x = theme.margin + theme.step_circle_radius
     for i, (lines, slot) in enumerate(zip(step_lines, slot_heights)):
-        circle_y = y + STEP_CIRCLE_RADIUS
+        circle_y = y + theme.step_circle_radius
         if i < len(steps) - 1:
             # 连接竖线：从本步圆底到下一步圆顶，步骤因此读起来是一条链。
-            next_circle_y = y + slot + STEP_CIRCLE_RADIUS
+            next_circle_y = y + slot + theme.step_circle_radius
             draw.line(
-                (circle_x, circle_y + STEP_CIRCLE_RADIUS + 6,
-                 circle_x, next_circle_y - STEP_CIRCLE_RADIUS - 6),
-                fill=SCRIPT_LINE, width=2,
+                (circle_x, circle_y + theme.step_circle_radius + 6,
+                 circle_x, next_circle_y - theme.step_circle_radius - 6),
+                fill=theme.line, width=2,
             )
         draw.ellipse(
-            (circle_x - STEP_CIRCLE_RADIUS, circle_y - STEP_CIRCLE_RADIUS,
-             circle_x + STEP_CIRCLE_RADIUS, circle_y + STEP_CIRCLE_RADIUS),
-            fill=SCRIPT_ACCENT,
+            (circle_x - theme.step_circle_radius, circle_y - theme.step_circle_radius,
+             circle_x + theme.step_circle_radius, circle_y + theme.step_circle_radius),
+            fill=theme.accent,
         )
         number = f"{i + 1}"
         number_w = text_width(number, number_font)
         draw.text(
             (circle_x - number_w / 2,
-             circle_y - STEP_NUMBER_FONT * 0.62),
-            number, font=number_font, fill=SCRIPT_BG,
+             circle_y - theme.step_number_font * 0.62),
+            number, font=number_font, fill=theme.step_ink,
+            stroke_width=theme.step_stroke, stroke_fill=theme.ink,
         )
         _draw_mixed_lines(
-            draw, (text_x, circle_y - STEP_TEXT_LINE_HEIGHT * 0.62),
-            lines, text_font, SCRIPT_INK, STEP_TEXT_LINE_HEIGHT,
+            draw, (text_x, circle_y - theme.step_text_line_height * 0.62),
+            lines, text_font, theme.ink, theme.step_text_line_height, theme=theme,
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, index, total)
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
     return image
 
 
 def _checklist_card(
-    bundle: ScriptBundle, page: ScriptPage, index: int, total: int
+    bundle: ScriptBundle, page: ScriptPage, index: int, total: int,
+    theme: ScriptTheme = DARK,
 ) -> Image.Image:
     """清单页：每条前一个青绿描边的方框（☐ 样式），文字跟在框后。"""
-    image, draw = _canvas()
-    _draw_wave(draw)
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, index, total, theme)
 
     items = [sanitize(s) for s in page.get("items") or []]
-    text_font = load_font(ITEM_TEXT_FONT)
-    text_x = MARGIN + CHECKBOX_SIZE + 24
-    text_width_avail = WIDTH - MARGIN - text_x
+    text_font = load_font(theme.item_text_font)
+    text_x = theme.margin + theme.checkbox_size + 24
+    text_width_avail = WIDTH - theme.margin - text_x
     item_lines = [
         wrap(item, text_font, text_width_avail,
-             max_lines=ITEM_TEXT_MAX_LINES, avoid_line_start=True)
+             max_lines=theme.item_text_max_lines, avoid_line_start=True)
         for item in items
     ]
     slot_heights = [
-        len(lines) * ITEM_TEXT_LINE_HEIGHT + ITEM_GAP for lines in item_lines
+        len(lines) * theme.item_text_line_height + theme.item_gap for lines in item_lines
     ]
 
-    lede_font = load_font(LEDE_FONT)
+    lede_font = load_font(theme.lede_font)
     lede_lines = wrap(
-        sanitize(page["body"]), lede_font, CONTENT_WIDTH,
-        max_lines=LEDE_MAX_LINES, avoid_line_start=True,
+        sanitize(page["body"]), lede_font, theme.content_width,
+        max_lines=theme.lede_max_lines, avoid_line_start=True,
     )
     block_h = (
-        _heading_height(page)
-        + HEADING_BODY_GAP
-        + (len(lede_lines) * LEDE_LINE_HEIGHT + LEDE_GAP if lede_lines else 0)
-        + sum(slot_heights) - ITEM_GAP
+        _heading_height(page, theme=theme)
+        + theme.heading_body_gap
+        + (len(lede_lines) * theme.lede_line_height + theme.lede_gap if lede_lines else 0)
+        + sum(slot_heights) - theme.item_gap
     )
-    top = _centered_block_top(block_h)
-    y = _draw_card_heading(draw, page, top) + HEADING_BODY_GAP
+    top = _centered_block_top(block_h, theme=theme)
+    y = _draw_card_heading(draw, page, top, theme=theme) + theme.heading_body_gap
 
     if lede_lines:
         y = _draw_mixed_lines(
-            draw, (MARGIN, y), lede_lines, lede_font, SCRIPT_BODY, LEDE_LINE_HEIGHT
-        ) + LEDE_GAP
+            draw, (theme.margin, y), lede_lines, lede_font, theme.body, theme.lede_line_height,
+            theme=theme,
+        ) + theme.lede_gap
 
     for lines, slot in zip(item_lines, slot_heights):
         # 方框与文字的首行基线对齐：框顶比文字行顶略低一档。
         box_y = y + 6
         draw.rounded_rectangle(
-            (MARGIN, box_y, MARGIN + CHECKBOX_SIZE, box_y + CHECKBOX_SIZE),
-            radius=CHECKBOX_RADIUS, outline=SCRIPT_ACCENT,
-            width=CHECKBOX_OUTLINE,
+            (theme.margin, box_y, theme.margin + theme.checkbox_size, box_y + theme.checkbox_size),
+            radius=theme.checkbox_radius, outline=theme.checkbox_ink,
+            width=theme.checkbox_outline,
         )
+        if theme.checkmark:
+            draw.line(
+                ((theme.margin + 9, box_y + 21), (theme.margin + 17, box_y + 30),
+                 (theme.margin + 32, box_y + 12)),
+                fill=theme.accent, width=5, joint="curve",
+            )
         _draw_mixed_lines(
-            draw, (text_x, y), lines, text_font, SCRIPT_INK, ITEM_TEXT_LINE_HEIGHT,
+            draw, (text_x, y), lines, text_font, theme.ink, theme.item_text_line_height, theme=theme,
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
-    draw.text((MARGIN, 1330), sanitize(footer), font=load_font(26), fill=SCRIPT_MUTED)
-    _page_number(draw, index, total)
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
     return image
 
 
 def _content_card(
-    bundle: ScriptBundle, page: ScriptPage, index: int, total: int
+    bundle: ScriptBundle, page: ScriptPage, index: int, total: int,
+    theme: ScriptTheme = DARK,
 ) -> Image.Image:
     """按页 type 分发到对应卡型；载荷不完整的一律退回观点卡。
 
@@ -831,56 +894,58 @@ def _content_card(
         # 页级 image 优先；没有就回退到页级素材的截图。
         shot = _resolve_page_image(page) or _resolve_shot(_experience_for(bundle, page))
         if shot:
-            return _screenshot_card(bundle, page, shot, index, total)
+            return _screenshot_card(bundle, page, shot, index, total, theme=theme)
         safe_print(
             f"  screenshot 页没有可用截图（image 与素材截图都缺），退化为观点卡"
         )
     elif page_type == "table":
         table = page.get("table") or {}
         if table.get("columns") and table.get("rows"):
-            return _table_card(bundle, page, index, total)
+            return _table_card(bundle, page, index, total, theme=theme)
         safe_print("  table 页缺 table 载荷，退化为观点卡")
     elif page_type == "steps":
         if page.get("steps"):
-            return _steps_card(bundle, page, index, total)
+            return _steps_card(bundle, page, index, total, theme=theme)
         safe_print("  steps 页缺 steps 载荷，退化为观点卡")
     elif page_type == "checklist":
         if page.get("items"):
-            return _checklist_card(bundle, page, index, total)
+            return _checklist_card(bundle, page, index, total, theme=theme)
         safe_print("  checklist 页缺 items 载荷，退化为观点卡")
-    return _point_card(bundle, page, index, total)
+    return _point_card(bundle, page, index, total, theme=theme)
 
 
-def _closing_card(bundle: ScriptBundle, total: int) -> Image.Image:
-    image, draw = _canvas()
-    _draw_wave(draw)
+def _closing_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> Image.Image:
+    image, draw = _canvas(theme=theme)
+    _draw_header(draw, total, total, theme)
 
-    draw.text((MARGIN, 220), "聊一聊", font=load_font(30, bold=True), fill=SCRIPT_ACCENT)
+    draw.text((theme.margin, 220), "聊一聊", font=load_font(theme.closing_label_font, bold=True),
+              fill=theme.ink if theme.block_highlights else theme.accent)
 
     closing = sanitize(bundle.script.closing)
     closing_font, closing_line_height = _big_title_font(
-        closing, ((12, 80, 112), (20, 68, 96), (30, 58, 84))
+        closing, theme.closing_tiers
     )
     closing_lines = wrap(
-        closing, closing_font, CONTENT_WIDTH, max_lines=3, avoid_line_start=True
+        closing, closing_font, theme.content_width, max_lines=3, avoid_line_start=True
     )
     y = _draw_mixed_lines(
-        draw, (MARGIN, 380), closing_lines, closing_font, SCRIPT_INK, closing_line_height
+        draw, (theme.margin, 380), closing_lines, closing_font, theme.ink, closing_line_height,
+        theme=theme,
     )
-    draw.text((MARGIN, y + 64), "评论区聊聊你的情况", font=load_font(34, bold=True),
-              fill=SCRIPT_MUTED)
+    draw.text((theme.margin, y + 64), "评论区聊聊你的情况", font=load_font(theme.closing_prompt_font, bold=True),
+              fill=theme.muted)
 
     # persona 没写免责声明就用本栏目的默认文案，别落到日期上——
     # 收尾卡常驻一句「对观点负责」，读者信任感比省这一行重要。
     disclaimer = bundle.disclaimer or DEFAULT_DISCLAIMER
     y = 1240
     for line in wrap(
-        sanitize(disclaimer), load_font(26), CONTENT_WIDTH,
+        sanitize(disclaimer), load_font(theme.footer_font), theme.content_width,
         max_lines=2, avoid_line_start=True,
     ):
-        draw.text((MARGIN, y), line, font=load_font(26), fill=SCRIPT_MUTED)
+        draw.text((theme.margin, y), line, font=load_font(theme.footer_font), fill=theme.muted)
         y += 40
-    _page_number(draw, total, total)
+    _page_number(draw, total, total, theme=theme)
     return image
 
 
@@ -948,6 +1013,13 @@ def referenced_experiences(bundle: ScriptBundle) -> list[Experience]:
     return out
 
 
+def _restore_highlight_marks(text: str, spans: list[tuple[int, int]]) -> str:
+    """存档复原标记，重渲染仍可用同一份脚本。"""
+    for start, end in reversed(spans):
+        text = text[:start] + "**" + text[start:end] + "**" + text[end:]
+    return text
+
+
 def build_script_json(bundle: ScriptBundle) -> str:
     """把 ScriptCopy 原样序列化成 JSON 文本，另加四个编排字段。
 
@@ -955,15 +1027,23 @@ def build_script_json(bundle: ScriptBundle) -> str:
     改完（或补完素材截图）再用 ``--script-file`` 只重渲染图卡。
     """
     script = bundle.script
+    titles = [dict(title) for title in script.titles]
+    for title in titles:
+        if spans := title.pop("highlights", []):
+            title["text"] = _restore_highlight_marks(title["text"], spans)
+    pages = [dict(page) for page in script.pages]
+    for page in pages:
+        if spans := page.pop("heading_highlights", []):
+            page["heading"] = _restore_highlight_marks(page["heading"], spans)
     data = {
         "topic": script.topic,
         "angle": script.angle,
         "hot_ref": script.hot_ref,
         "experience_id": script.experience_id,
         "cover_image": script.cover_image,
-        "titles": script.titles,
+        "titles": titles,
         "hook": script.hook,
-        "pages": script.pages,
+        "pages": pages,
         "closing": script.closing,
         "tags": script.tags,
         "date": bundle.date_text,
@@ -971,21 +1051,25 @@ def build_script_json(bundle: ScriptBundle) -> str:
         "source_note": bundle.source_note,
         "experiences_used": referenced_experiences(bundle),
     }
+    if script.image_fit:
+        data["image_fit"] = script.image_fit
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
-def render(bundle: ScriptBundle) -> RenderResult:
+def render(bundle: ScriptBundle, *, theme: ScriptTheme | None = None) -> RenderResult:
+    if theme is None:
+        theme = select_script_theme()
     script = bundle.script
     total = len(script.pages) + 2
-    images = [ImageAsset("card_01.png", _cover_card(bundle, total))]
+    images = [ImageAsset("card_01.png", _cover_card(bundle, total, theme=theme))]
     for index, page in enumerate(script.pages, start=1):
         images.append(
             ImageAsset(
                 f"card_{len(images) + 1:02d}.png",
-                _content_card(bundle, page, index + 1, total),
+                _content_card(bundle, page, index + 1, total, theme=theme),
             )
         )
-    images.append(ImageAsset(f"card_{len(images) + 1:02d}.png", _closing_card(bundle, total)))
+    images.append(ImageAsset(f"card_{len(images) + 1:02d}.png", _closing_card(bundle, total, theme=theme)))
 
     note = build_note(bundle)
     hint = f"共 {len(images)} 张图卡，按序号顺序上传，第 1 张即封面。"

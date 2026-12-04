@@ -553,6 +553,7 @@ class ScriptJsonRoundtripTests(unittest.TestCase):
             ["claude-transcode"], [exp["id"] for exp in data["experiences_used"]]
         )
 
+    @mock.patch.dict("os.environ", {"SCRIPT_THEME": "dark"})
     def test_roundtrip_rendering_is_byte_identical(self) -> None:
         bundle = make_script_bundle()
         first = scriptcards.render(bundle)

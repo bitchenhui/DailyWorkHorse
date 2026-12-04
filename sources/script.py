@@ -195,7 +195,9 @@ def bundle_from_script_data(
     都按生成时同样的规则处理——重渲染拿到的内容与当时生成的一样干净。
     """
     raw = json.dumps(data, ensure_ascii=False)
-    copy = script_enricher.parse_script(raw, experiences)
+    copy = script_enricher.parse_script(
+        raw, experiences, max_pages=script_enricher.MAX_SCRIPT_FILE_PAGES,
+    )
     date_text = str(data.get("date") or "").strip() or datetime.now(CST).strftime("%Y-%m-%d")
     return ScriptBundle(
         slug=f"{date_text}-xhs-script",

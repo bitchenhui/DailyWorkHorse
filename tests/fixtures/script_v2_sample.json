@@ -1,0 +1,148 @@
+{
+  "topic": "用 Orca + CC Switch 给手里的 coding plan 分工：调度归 Orca，切换归 CC Switch",
+  "angle": "订阅多了先别退：CC Switch 管切换，Orca 管调度，每个 plan 定个岗位",
+  "hot_ref": "5 套 AI 订阅，各管一摊",
+  "experience_id": "orca-multi-agent-orchestration",
+  "cover_image": "assets/screenshots/orca.png",
+  "titles": [
+    {
+      "text": "plan 多不是负担，是阵容",
+      "formula": "反常识"
+    },
+    {
+      "text": "手里的 coding plan 别白放着",
+      "formula": "损失规避"
+    },
+    {
+      "text": "多个订阅的算法人，看这份分工攻略",
+      "formula": "身份代入"
+    }
+  ],
+  "hook": "手里 coding plan 攒了不少，哪个都舍不得退，哪个也没用透？我大多试过、有的刚买，答案是别纠结选谁，让它们同时上场。",
+  "pages": [
+    {
+      "heading": "我的分工原则：全员上场",
+      "body": "订阅不用选边站，全部上场。Orca 当调度层，编排工作流、把活拆给不同 bot；CC Switch 当切换器，把所有 coding plan 接进来随用随切；各家模型只管接活。之前试过 Grok bot、dots，体验都不如 Orca 的 bots。",
+      "visual_hint": "观点卡，无配图（截图只给第 4 页）",
+      "experience_id": null
+    },
+    {
+      "heading": "五套订阅，各管一摊",
+      "body": "都是我试过或买过的，按擅长分工，不选边站。",
+      "visual_hint": "表格卡，无配图",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "订阅",
+          "擅长什么",
+          "什么时候用"
+        ],
+        "rows": [
+          [
+            "Cursor",
+            "SSH 远程开发最顺",
+            "在远程服务器改代码"
+          ],
+          [
+            "Claude Code",
+            "配 CC Switch 切换",
+            "多家订阅换着用"
+          ],
+          [
+            "GLM + zcode",
+            "重置卡和赠送额度，体验稳",
+            "日常额度吃紧时"
+          ],
+          [
+            "Codex Pro",
+            "模型强度顶级，200 美元档",
+            "难活、硬活交给它"
+          ],
+          [
+            "Google AI Pro",
+            "黑五入手，想试 carbon",
+            "待体验"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "编排层长什么样：Orca 界面",
+      "body": "左边是 bot 列表，聊天里 worker 直接回报结果。模型和 agent 都挂在这层下面，谁擅长就派谁。",
+      "visual_hint": "Orca 界面截图",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "screenshot"
+    },
+    {
+      "heading": "从热点到成稿的编排链路",
+      "body": "先扫热点、提炼爆点，再生成图卡，由黄蓉将成稿汇总成一页，发布前逐张检查。",
+      "visual_hint": "编排链路示意图",
+      "experience_id": null,
+      "type": "screenshot",
+      "image": "assets/screenshots/orchestration-flow.png",
+      "image_fit": "contain"
+    },
+    {
+      "heading": "照这个顺序搭",
+      "body": "我是按这个顺序搭的，跑通之后再逐步把活搬进来。",
+      "visual_hint": "步骤卡，无配图",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "steps",
+      "steps": [
+        "盘点手里的 coding plan，标出额度和到期时间",
+        "装 Orca，把常做的事写成工作流",
+        "用 CC Switch 接入各家订阅，Orca 里随用随切",
+        "拿个任务跑通，看 bot 有没有调对模型",
+        "离开电脑用手机远程派个活，整套就算搭完了"
+      ]
+    },
+    {
+      "heading": "验收过了再迁移",
+      "body": "卡在哪条就回去补哪条，全过了再谈日常活搬迁。",
+      "visual_hint": "清单卡，无配图",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "checklist",
+      "items": [
+        "每家订阅都派得到活",
+        "切模型不用手动改配置",
+        "手机远程能派活、盯进度",
+        "之前的助理 bot 可以先放一边"
+      ]
+    }
+  ],
+  "closing": "你手里有没有在吃灰的订阅？说说它是什么，我帮你想个岗位。",
+  "tags": [
+    "AI编程",
+    "agent编排",
+    "CCSwitch",
+    "Orca",
+    "算法工程师",
+    "程序员效率",
+    "多模型协作",
+    "AI工作流"
+  ],
+  "date": "2026-12-03",
+  "topic_override": "手里好几个 AI coding plan 怎么分工：用 Orca + CC Switch 把订阅都用起来",
+  "source_note": "实践分享",
+  "experiences_used": [
+    {
+      "id": "orca-multi-agent-orchestration",
+      "日期": "待补",
+      "场景": "手里 coding plan 越来越多，问题变成「怎么充分发挥每一个 agent 和模型的能力来完成算法优化和工作流设计」；之前用过几个个人助理 bot（Grok bot、dots）",
+      "做了什么": "开始接触 Orca，用 Orca + CC Switch 把所有模型和 agent 能力编排到一起",
+      "结果": "Grok bot、dots 的体验都没有 Orca 的 bots 好用；Orca 的工作流编排天生适合多 agent 和多模型的使用；Orca + CC Switch 可以把所有模型和 agent 能力都用到，还完美支持手机远程",
+      "教训或结论": "多 agent 的关键不是再多一个模型，而是有一个能把它们编排起来的调度层",
+      "截图": "assets/screenshots/orca.png",
+      "标签": [
+        "Orca",
+        "多agent",
+        "编排",
+        "Grok bot",
+        "dots",
+        "手机远程"
+      ],
+      "status": "ok"
+    }
+  ]
+}

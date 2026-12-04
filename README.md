@@ -140,9 +140,9 @@ A 股资金流视频（1080×1920，约 25 秒）：
   **每页必须带一个具体物**（工具名 / 命令 / 数字 / 步骤 / 截图 / 对比表），
   禁止纯观点页。
 - 结构：封面（热点 chip + 大字钩子 + 身份小字 + 可选封面配图）→
-  3–5 页攻略 → 深色互动收尾卡。攻略页按 `type` 分五种卡型：
+  3–5 页攻略 → 互动收尾卡。手工编辑的脚本可放 6 页攻略。攻略页按 `type` 分五种卡型：
   - `point`：观点页（老形态，正文 60–130 字）；
-  - `screenshot`：截图页，截图占卡面 60–70%（页级 `image` 路径优先，
+  - `screenshot`：截图页，截图占主要内容区约三分之二（新版主题）（页级 `image` 路径优先，
     页级 `experience_id` 对应素材有截图时自动用它），图下 2–3 行说明；
   - `table`：对比表页（`columns` 2–4 列、`rows` 3–6 行、单元格 ≤20 字）；
   - `steps`：步骤页（3–5 步，每步 ≤40 字，青绿圆序号竖排连线）；
@@ -156,8 +156,15 @@ A 股资金流视频（1080×1920，约 25 秒）：
   「值得思考」「在我看来」「或许」「一定程度上」），每页形容词 ≤2 个；
   数字只能来自素材库或「主人给定的补充数字」（`SCRIPT_EXTRA_NUMBERS`
   环境变量，没有就不写数字）；顶层 `angle` ≤50 字（封面两行容量）。
-- 视觉走「工程师的示波器」：近黑深蓝灰底、荧光青绿强调色、顶部波形刻度线、
-  右下角页码——与主题管线的暖色纸感一眼可分
+- 默认图卡风格为 `dark2`（深蓝底、亮青绿与琥珀强调色）。
+  可设 `SCRIPT_THEME=dark` 切回旧版深色示波器，或 `SCRIPT_THEME=light`
+  选米白底、薄荷绿与荧光黄风格。
+  非法值会记日志并回退到 `dark`。
+- `dark2` 和 `light` 保留右下页码并加顶部进度条。脚本里可在
+  `titles[0].text` 和页 `heading` 用 `**关键词**` 加色块，复制文案时只保留
+  纯文本。截图默认采用 `cover-top`，以顶部 4:3 区域为裁切基准铺满
+  960 像素宽。可在页级 `image` 同层或封面 `cover_image` 同层设
+  `"image_fit": "contain"` 以保留整张原图。
 - 选题两个来源：**手动指定**（Script workflow 输入框，或本地 `--topic`）＞
   **热点扫描**（自动避开上一期发过的主题）；素材库为空时只用热点，不编造
   亲身经历
@@ -178,6 +185,16 @@ A 股资金流视频（1080×1920，约 25 秒）：
    回 `experiences.md` 重查（补了截图路径不用重跑脚本），库里已删的条目
    用 JSON 里的 `experiences_used` 快照兜底。`--platforms` 等价于临时设置
    `ENABLED_PLATFORMS`，与 `--script-file` 同时给出时以 `--platforms` 为准。
+
+**对照预览**：以下命令用收录的同一期 8 张图卡素材，在
+`dist-preview/xhs_script_<theme>/` 下分别生成预览，首页为
+`dist-preview/index.html`。
+
+```sh
+SCRIPT_THEME=dark2 python -m tools.preview --script-only
+SCRIPT_THEME=light python -m tools.preview --script-only
+SCRIPT_THEME=dark python -m tools.preview --script-only
+```
 
 ## 一次性配置
 
