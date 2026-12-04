@@ -131,6 +131,37 @@ def _load_object(raw: str) -> dict:
     return data
 
 
+_HIGHLIGHT = re.compile(r"\*\*([^*]+)\*\*")
+
+
+def _parse_highlights(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """剥掉成对标记，区间以折叠空白后的纯文本为准。"""
+    marked = " ".join(text.split())
+    plain = ""
+    spans = []
+    offset = 0
+    for match in _HIGHLIGHT.finditer(marked):
+        plain += marked[offset:match.start()]
+        keyword = match[1].strip()
+        # 哨兵保留关键词前面的分隔空格，左边的空白仍按正文规则去除。
+        if keyword:
+            leading = match[1][:len(match[1]) - len(match[1].lstrip())]
+            start = len(" ".join((plain + leading + "X").split())) - 1
+            spans.append((start, start + len(keyword)))
+        plain += match[1]
+        offset = match.end()
+    plain += marked[offset:]
+    return " ".join(plain.split()), spans
+
+
+def _clip_highlights(spans: list[tuple[int, int]], length: int) -> list[tuple[int, int]]:
+    return [(start, min(end, length)) for start, end in spans if start < length]
+
+
+def _clean_image_fit(raw: object) -> str:
+    return raw if isinstance(raw, str) and raw in ("contain", "cover-top") else ""
+
+
 def _clean_titles(raw: object) -> list[TitleCandidate]:
     titles: list[TitleCandidate] = []
     for item in raw if isinstance(raw, list) else []:
@@ -138,13 +169,17 @@ def _clean_titles(raw: object) -> list[TitleCandidate]:
             item = {"text": item}
         if not isinstance(item, dict):
             continue
-        text = fit_title(str(item.get("text") or ""))
+        plain, highlights = _parse_highlights(str(item.get("text") or ""))
+        text = fit_title(plain)
         if not text:
             continue
         formula = str(item.get("formula") or "").strip()
         if formula not in TITLE_FORMULAS:
             formula = ""
-        titles.append({"text": text, "formula": formula})
+        title: TitleCandidate = {"text": text, "formula": formula}
+        if not titles and (spans := _clip_highlights(highlights, len(text))):
+            title["highlights"] = spans
+        titles.append(title)
     return titles
 
 
@@ -240,7 +275,7 @@ def _clean_pages(
     for position, item in enumerate(raw if isinstance(raw, list) else [], start=1):
         if not isinstance(item, dict):
             continue
-        heading = " ".join(str(item.get("heading") or "").split())
+        heading, highlights = _parse_highlights(str(item.get("heading") or ""))
         body = " ".join(str(item.get("body") or "").split())
         page_type = str(item.get("type") or "point").strip().lower()
         if page_type not in PAGE_TYPES:
@@ -267,6 +302,10 @@ def _clean_pages(
         if page_type != "point":
             page["type"] = page_type
 
+        if spans := _clip_highlights(highlights, len(page["heading"])):
+            page["heading_highlights"] = spans
+        if image_fit := _clean_image_fit(item.get("image_fit")):
+            page["image_fit"] = image_fit
         image = _clean_image(item.get("image"))
         if image:
             if page_type == "screenshot":
@@ -351,6 +390,7 @@ def parse_script(
         closing=closing,
         tags=tags,
         cover_image=cover_image,
+        image_fit=_clean_image_fit(data.get("image_fit")),
     )
 
 
