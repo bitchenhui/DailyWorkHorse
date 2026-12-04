@@ -505,7 +505,7 @@ def _point_card(
             theme.plain_body_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
+    footer = f"{bundle.date_text} · {theme.footer_label}"
     draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
     _page_number(draw, index, total, theme=theme)
     return image
@@ -612,7 +612,7 @@ def _screenshot_card(
         caption_lines, caption_font, theme.body, theme.shot_card_caption_line_height, theme=theme,
     )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
+    footer = f"{bundle.date_text} · {theme.footer_label}"
     draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
     _page_number(draw, index, total, theme=theme)
     return image
@@ -729,7 +729,7 @@ def _table_card(
             caption_lines, caption_font, theme.body, theme.table_caption_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
+    footer = f"{bundle.date_text} · {theme.footer_label}"
     draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
     _page_number(draw, index, total, theme=theme)
     return image
@@ -808,7 +808,7 @@ def _steps_card(
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
+    footer = f"{bundle.date_text} · {theme.footer_label}"
     draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
     _page_number(draw, index, total, theme=theme)
     return image
@@ -874,7 +874,7 @@ def _checklist_card(
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {PLATFORM_LABEL}"
+    footer = f"{bundle.date_text} · {theme.footer_label}"
     draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
     _page_number(draw, index, total, theme=theme)
     return image

@@ -27,6 +27,7 @@ HEADING_LIMIT = 18
 VISUAL_HINT_LIMIT = 20
 BODY_MIN = 20
 MIN_PAGES, MAX_PAGES = 3, 5
+MAX_SCRIPT_FILE_PAGES = 6
 TITLE_FORMULAS = ("数字", "反常识", "对照", "身份代入", "损失规避")
 
 # 攻略形态的页类型。旧 script.json 没有 type 字段，一律按 point 处理。
@@ -268,7 +269,7 @@ def _clean_lines(
 
 
 def _clean_pages(
-    raw: object, allowed: set[str]
+    raw: object, allowed: set[str], max_pages: int,
 ) -> tuple[list[ScriptPage], list[str]]:
     pages: list[ScriptPage] = []
     problems: list[str] = []
@@ -338,11 +339,12 @@ def _clean_pages(
                 page["steps" if page_type == "steps" else "items"] = lines
 
         pages.append(page)
-    return pages[:MAX_PAGES], problems
+    return pages[:max_pages], problems
 
 
 def parse_script(
-    raw: str, experiences: list[Experience] | None = None, topic_override: str = ""
+    raw: str, experiences: list[Experience] | None = None, topic_override: str = "",
+    *, max_pages: int = MAX_PAGES,
 ) -> ScriptCopy:
     """解析并校验模型返回的一期脚本，任何关键件缺失都算整单失败。"""
     data = _load_object(raw)
@@ -355,7 +357,7 @@ def parse_script(
     cover_image = _clean_image(data.get("cover_image"))
     titles = _clean_titles(data.get("titles"))
     hook = " ".join(str(data.get("hook") or "").split())
-    pages, page_problems = _clean_pages(data.get("pages"), allowed)
+    pages, page_problems = _clean_pages(data.get("pages"), allowed, max_pages)
     closing = " ".join(str(data.get("closing") or "").split())
     tags = clean_tags(data.get("tags"))
 

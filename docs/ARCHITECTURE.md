@@ -171,7 +171,7 @@ ScriptBundle ───────► scriptcards.py ──► 1080×1440 脚本
 而非事实主体——GitHub Trending 与 Hacker News 的 AI 热点给出「今天蹭什么」，
 `experiences.md` 亲身经历素材库给出「凭什么信我」，正文仍由大模型按人设写。
 它同样刻意不进 `DEFAULT_PLATFORMS`、同样没有兜底稿；渲染层是四套风格里的
-第四种（默认深色示波器风），并比别的渲染器多一件事：按页级 `experience_id` 把
+第四种（默认深蓝底和亮青绿强调色），并比别的渲染器多一件事：按页级 `experience_id` 把
 素材截图嵌进图卡。素材库文件缺失不是配置错误——空库时只用热点，不编造
 亲身经历，这是人设禁区的要求而不是降级。
 
@@ -185,7 +185,7 @@ ScriptBundle ───────► scriptcards.py ──► 1080×1440 脚本
 `--script-file` 重渲染。旧 script.json 没有 `type` 的页按 `point` 处理，
 两步跑法的往返行为不变。
 `renderers/theme.py` 的 `ScriptTheme` 统一管理色板和版式；`SCRIPT_THEME`
-可选 `dark`、`dark2`、`light`。新版主题用顶部进度条和大图版式，默认
+可选 `dark2`（默认）、`dark`、`light`。新版主题用顶部进度条和大图版式，默认
 `cover-top` 裁切；解析器把标题内的 `**关键词**` 转成纯文案与高亮区间，
 序列化时复原标记，供下一次重渲染。
 

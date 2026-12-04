@@ -75,6 +75,15 @@
       "type": "screenshot"
     },
     {
+      "heading": "从热点到成稿的编排链路",
+      "body": "先扫热点、提炼爆点，再生成图卡，由黄蓉将成稿汇总成一页，发布前逐张检查。",
+      "visual_hint": "编排链路示意图",
+      "experience_id": null,
+      "type": "screenshot",
+      "image": "assets/screenshots/orchestration-flow.png",
+      "image_fit": "contain"
+    },
+    {
       "heading": "照这个顺序搭",
       "body": "我是按这个顺序搭的，跑通之后再逐步把活搬进来。",
       "visual_hint": "步骤卡，无配图",

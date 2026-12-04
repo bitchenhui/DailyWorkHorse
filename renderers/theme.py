@@ -136,6 +136,7 @@ class ScriptTheme:
     chip_font: int = 30
     chip_radius: int = 10
     footer_font: int = 26
+    footer_label: str = "小红书·脚本"
     page_number_font: int = 28
     identity_font: int = 28
     angle_font: int = 34
@@ -170,6 +171,7 @@ DARK = ScriptTheme(name="dark")
 DARK2 = replace(
     DARK,
     name="dark2",
+    footer_label="AI 工具攻略",
     accent="#48F5BF",
     accent2="#FFCA68",
     muted="#A5B3C5",
@@ -245,7 +247,7 @@ _SCRIPT_THEMES = {theme.name: theme for theme in (DARK, DARK2, LIGHT)}
 
 
 def select_script_theme() -> ScriptTheme:
-    name = os.environ.get("SCRIPT_THEME", "dark").strip().lower()
+    name = os.environ.get("SCRIPT_THEME", DARK2.name).strip().lower()
     if name not in _SCRIPT_THEMES:
         safe_print(f"  SCRIPT_THEME 不支持 {name!r}，使用 dark")
         return DARK
