@@ -25,9 +25,8 @@
 > timeSensitive 级通知，避免 2026-11 那种断流 10 个交易日却每天读成
 > 「正常周末」的事故再次无声发生。
 
-两趟运行共用同一个站点：每趟先把线上已发布的内容取回来，只覆盖自己那个平台的
-目录，所以上午发的公众号成稿不会被下午这趟抹掉。总览页列的是**站点上现有什么**，
-并逐条标出日期，某一趟失败时一眼能看出哪条是陈的。
+各趟运行共用同一个站点，只更新本次产出成稿的平台。总览页按平台展示本期和往期，
+并逐条标出日期。
 
 > 说明：GitHub 没有官方“全站日增 stars Top10”接口。本榜单是 Trending 综合榜与主流语言榜候选池内的日增排名，并非全 GitHub 的数学全量榜。
 
@@ -89,8 +88,15 @@ dist/
 中文字体没有 emoji 字形，渲染时会自动剥离表情符号，避免出现豆腐块。
 
 Actions 的 `drafts-*` Artifact 保存每期完整素材 **7 天**，到期 GitHub 自动删。
-GitHub Pages 由 `gh-pages` 分支提供，只放各信息源各自最新的一期——该分支每次
-以单提交强推，不累积历史，仓库体积因此保持恒定。
+GitHub Pages 由 `gh-pages` 分支提供。本期入口是 `<platform>/index.html`。
+当新成稿与线上本期不同时，发布先将原成稿的文案、素材和元数据归档到
+`<platform>/archive/<YYYY-MM-DD>-<slug>/`。日期取原成稿的 `meta.json`，
+标题转小写，非英文字母或数字替换成连字符，最多 40 个字符。没有英文字母或数字时
+使用标题的短哈希，目录重名时追加 `-2`、`-3` 等编号。
+首次发布或成稿内容完全相同时跳过归档。
+
+在分发总览对应平台下方，或本期成稿页底部的「往期」区，按日期从新到旧
+点击标题即可打开归档成稿，照常复制字段和下载素材。站点以单提交发布，归档内容随站点保存。
 
 ## 内容长什么样
 
@@ -363,9 +369,9 @@ python main.py --dry-run --topic "今天想蹭的热点或角度"   # 可省略�
 open dist/xhs_script/index.html
 ```
 
-本地直接发布到 gh-pages（与 Actions 的发布步骤等价：取回线上站点 → 只覆盖
-本次渲染出的平台目录、其它平台目录原样保留 → 重建总览与 `last-run.json` →
-单提交强推）：
+本地通过 `--publish` 发布到 gh-pages，与 Actions 共用发布函数。发布会取回线上站点，
+按上述规则将被替换的成稿保存到 `<platform>/archive/<YYYY-MM-DD>-<slug>/`，
+再更新本期和总览。终端会显示归档日期、标题和路径，或说明为何跳过。
 
 ```bash
 export ENABLED_PLATFORMS="xhs_script"
@@ -421,7 +427,7 @@ renderers/theme.py           # 共用色板与字体栈
 channels/bundle.py           # 成稿包与平台通用发布页
 channels/overview.py         # 分发总览页
 channels/pushplus.py         # 微信消息通知
-channels/ghpages.py          # 本地 gh-pages 发布（--publish：等价于 publish.yml 的发布步骤）
+channels/ghpages.py          # 本地与 Actions 共用的 gh-pages 发布和归档
 tools/preview.py             # 压力测试夹具本地预览，调排版用
 requirements.txt
 .env.example

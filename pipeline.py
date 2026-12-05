@@ -6,6 +6,7 @@ import os
 from dataclasses import dataclass, field
 from datetime import datetime
 from html import escape as _esc
+from pathlib import Path
 from typing import Callable
 
 from channels import pushplus, report
@@ -205,8 +206,11 @@ def run(dry_run: bool = False, publish: bool = False) -> int:
     market_idled = any(
         item.split("（", 1)[0] == "market" for item in outcome.idle
     )
+    published_site = os.environ.get("PUBLISHED_SITE_DIR")
     stall = report.market_stall_weekdays(
-        DIST_DIR, datetime.now(CST).date(), market_idled
+        Path(published_site) if published_site else DIST_DIR,
+        datetime.now(CST).date(),
+        market_idled,
     )
     if stall >= report.STALL_ALERT_WEEKDAYS:
         alarm = (
