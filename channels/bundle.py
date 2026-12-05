@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Sequence
@@ -109,6 +110,35 @@ def _article_block(result: RenderResult) -> str:
     return (
         '<section class="block"><div class="block-head"><h2>正文预览</h2></div>'
         f'<article id="rich">{result.body_html}</article></section>'
+    )
+
+
+# 发布时加上的导航不属于本期内容，比较两次产物时先去掉它。
+_ARCHIVE_NAV = re.compile(r"<!-- archive-links -->.*?<!-- /archive-links -->", re.DOTALL)
+
+
+def without_archive_links(page: str) -> str:
+    return _ARCHIVE_NAV.sub("", page)
+
+
+def add_archive_links(page: str, links: str) -> str:
+    before, tag, after = page.rpartition("</main>")
+    if not tag or not links:
+        return page
+    return f"{before}<!-- archive-links -->{links}<!-- /archive-links -->{tag}{after}"
+
+
+def archive_publish_page(page: str, date: str, title: str) -> str:
+    """复用已落盘的成稿页，保留复制框、富文本和素材下载。"""
+    page = without_archive_links(page)
+    heading = html.escape(f"往期 · {date}")
+    if "<title>" not in page:
+        # 兼容只提供了页面片段的旧成稿。
+        return f"<title>{heading} · {html.escape(title)}</title><h1>{heading}</h1>{page}"
+    page = page.replace("<title>", f"<title>{heading} · ", 1)
+    page = page.replace('href="../index.html">返回总览', 'href="../../../index.html">返回总览', 1)
+    return page.replace(
+        '<main class="page">', f'<main class="page"><h1>{heading} · {html.escape(title)}</h1>', 1
     )
 
 

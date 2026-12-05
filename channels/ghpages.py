@@ -1,30 +1,22 @@
-"""本地 gh-pages 发布：复刻 publish.yml 的「取回站点 → 覆盖本期 → 单提交强推」。
-
-CI 里站点更新只存在于 workflow（本地 ``python main.py`` 不带 ``--dry-run``
-时原本只产 ``dist/``）；``main.py --publish`` 把同样的发布步骤搬到本地：
-渲染完成后取回线上站点，**只覆盖本次运行渲染出的平台目录**，其余平台目录
-原样保留（上午发的公众号成稿不会被下午这趟抹掉），再按 CI 的结构重建
-总览页、单提交、强推。
-
-任一步失败（clone 不到、本地产物缺失）都在推送之前发生，线上分支不会被动。
-本机直连 github.com 超时的问题由 ``GIT_PROXY`` 环境变量解决：每次 git
-子进程调用前读取，有值就给**该次命令**加 ``-c http.proxy=… -c https.proxy=…``，
-不写进 git config。
-"""
+"""本地与 Actions 共用的 gh-pages 发布流程。"""
 
 from __future__ import annotations
 
+import argparse
+import filecmp
+import hashlib
 import os
 import re
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Iterable
 
-from channels.overview import write_overview
-from channels.report import RECORD
+from channels.bundle import add_archive_links, archive_publish_page, without_archive_links
+from channels.overview import archive_links, read_meta, write_overview
+from channels.report import RECORD, read_record
 from core.config import PROJECT_ROOT
 from core.console import safe_print
 
@@ -83,16 +75,72 @@ def origin_url(repo_root: Path | None = None) -> str:
         ) from error
 
 
+def _issue_files(directory: Path) -> set[Path]:
+    files = set()
+    for child in directory.iterdir():
+        if child.name == "archive":
+            continue
+        if child.is_file():
+            files.add(Path(child.name))
+        elif child.is_dir():
+            files.update(path.relative_to(directory) for path in child.rglob("*") if path.is_file())
+    return files
+
+
+def _same_issue(source: Path, target: Path) -> bool:
+    files = _issue_files(source)
+    if files != _issue_files(target):
+        return False
+    for relative in files:
+        new, old = source / relative, target / relative
+        if relative == Path("index.html"):
+            old_page = without_archive_links(old.read_text(encoding="utf-8"))
+            if new.read_text(encoding="utf-8") != old_page:
+                return False
+        elif not filecmp.cmp(new, old, shallow=False):
+            return False
+    return True
+
+
+def _copy_issue(source: Path, target: Path) -> None:
+    # 只排除平台根下的往期目录，避免把之前的快照递归复制进去。
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        return {"archive"} if Path(directory) == source else set()
+
+    shutil.copytree(source, target, dirs_exist_ok=True, ignore=ignore)
+
+
+def _archive_issue(platform_dir: Path) -> None:
+    meta = read_meta(platform_dir)
+    try:
+        issue_date = date.fromisoformat(str(meta.get("date", ""))).isoformat()
+    except ValueError as error:
+        raise LocalPublishError(f"{platform_dir.name} 的线上成稿缺少有效日期，无法归档") from error
+    title = str(meta.get("title", ""))
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].rstrip("-")
+    if not slug:
+        slug = hashlib.sha256(title.encode("utf-8")).hexdigest()[:8]
+    stem = f"{issue_date}-{slug}"
+    archive = platform_dir / "archive"
+    target = archive / stem
+    suffix = 2
+    while target.exists():
+        target = archive / f"{stem}-{suffix}"
+        suffix += 1
+
+    _copy_issue(platform_dir, target)
+    page = target / "index.html"
+    old_page = page.read_text(encoding="utf-8") if page.is_file() else ""
+    page.write_text(archive_publish_page(old_page, issue_date, title), encoding="utf-8")
+    safe_print(f"{platform_dir.name}：已归档 {issue_date} · {title} → {target.relative_to(platform_dir.parent)}/")
+
+
 def replace_platform_dirs(
     dist: Path, site: Path, platforms: Iterable[str]
 ) -> None:
-    """把 ``dist/<platform>/`` 整目录替换到站点根下，其它目录不动。
-
-    同 CI 语义：每个平台目录是各自信息源的「最新一期」，整目录替换才能
-    顺带清掉上一期多出来的文件（BundleChannel 本来就是先清后写）。
-    """
+    """替换本次产出的平台，保留旧成稿快照和其它平台。"""
     for platform in platforms:
-        if not _PLATFORM_NAME.match(platform):
+        if not _PLATFORM_NAME.fullmatch(platform):
             raise LocalPublishError(f"平台目录名不合法：{platform!r}")
         source = dist / platform
         if not source.is_dir():
@@ -101,9 +149,25 @@ def replace_platform_dirs(
                 "不能往站点上发布空目录"
             )
         target = site / platform
-        if target.exists():
-            shutil.rmtree(target)
-        shutil.copytree(source, target)
+        if target.is_dir():
+            if _same_issue(source, target):
+                safe_print(f"{platform}：本期内容未变，跳过归档")
+            else:
+                _archive_issue(target)
+            for child in target.iterdir():
+                if child.name == "archive":
+                    continue
+                if child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child)
+                else:
+                    child.unlink()
+        else:
+            safe_print(f"{platform}：线上无往期，跳过归档")
+        _copy_issue(source, target)
+        page = target / "index.html"
+        links = archive_links(target)
+        if page.is_file() and links:
+            page.write_text(add_archive_links(page.read_text(encoding="utf-8"), links), encoding="utf-8")
 
 
 def rebuild_site_index(dist: Path, site: Path) -> None:
@@ -135,20 +199,45 @@ def _identity_args(site: Path) -> list[str]:
 def commit_and_force_push(
     site: Path, origin: str, platforms: list[str]
 ) -> str:
-    """重建成单提交再强推（与 CI 同结构：一个提交覆盖，不累积历史）。
-
-    gh-pages 装的是图片和视频，历史版本没人回看，按天累积提交只会让仓库
-    体积只涨不跌；分支只是发布载体，源码在 main 上。所以丢掉 clone 出来的
-    ``.git`` 重新 init——本地反复发布也不会让站点历史变长。
-    """
+    """重建单提交，只有远端仍是取回时的版本才允许覆盖。"""
+    previous = _run(["rev-parse", "--verify", "HEAD"], cwd=site, check=False)
     shutil.rmtree(site / ".git")
     _run(["init", "-q", "-b", BRANCH], cwd=site)
     identity = _identity_args(site)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    message = f"{','.join(platforms)} @ {stamp}"
+    message = f"{','.join(platforms) or 'last-run'} @ {stamp}"
     _run([*identity, "add", "-A"], cwd=site)
     _run([*identity, "commit", "-q", "-m", message], cwd=site)
-    _run(["push", "-q", "--force", origin, f"HEAD:{BRANCH}"], cwd=site)
+    _run(
+        ["push", "-q", f"--force-with-lease=refs/heads/{BRANCH}:{previous}", origin, f"HEAD:{BRANCH}"],
+        cwd=site,
+    )
+    return message
+
+
+def restore_site(site: Path, origin: str, allow_missing: bool = False) -> None:
+    """在独立目录取回站点；只有明确没有 gh-pages 时，CI 才从空站点开始。"""
+    safe_print(f"发布：取回线上 {BRANCH} …")
+    try:
+        if allow_missing and not run_git(["ls-remote", "--heads", origin, f"refs/heads/{BRANCH}"]):
+            run_git(["init", "-q", "-b", BRANCH, str(site)])
+            return
+        run_git(["clone", "--depth", "1", "--branch", BRANCH, origin, str(site)])
+    except LocalPublishError as error:
+        raise LocalPublishError(f"取回线上站点失败，本次不推送：{error}") from error
+
+
+def publish_site(dist: Path, site: Path, origin: str, platforms: list[str]) -> str:
+    """将成稿合入站点，再重建总览并推送。"""
+    replace_platform_dirs(dist, site, platforms)
+    rebuild_site_index(dist, site)
+    # Pages 默认会跑 Jekyll，下划线开头的文件会被吞掉。
+    (site / ".nojekyll").touch()
+    try:
+        message = commit_and_force_push(site, origin, platforms)
+    except LocalPublishError as error:
+        raise LocalPublishError(f"推送 {BRANCH} 失败：{error}") from error
+    safe_print(f"已推送 {BRANCH}：{message}")
     return message
 
 
@@ -158,40 +247,34 @@ def publish_to_gh_pages(
     origin: str | None = None,
     repo_root: Path | None = None,
 ) -> str:
-    """把 ``dist`` 里本次渲染的平台目录发布到 origin 的 gh-pages。
-
-    返回提交说明。失败抛 :class:`LocalPublishError`，线上分支不动：
-    clone 与本地产物校验都在推送之前，推送本身被远端拒绝时分支也无变化。
-    """
+    """把本地本次渲染的平台发布到 origin 的 gh-pages，返回提交说明。"""
     if not platforms:
         raise LocalPublishError("本次运行没有任何平台产出，无可发布")
     origin = origin or origin_url(repo_root)
-
-    safe_print(f"本地发布：取回 {origin} 的 {BRANCH} …")
     with TemporaryDirectory(prefix="dwh-ghpages-") as tmp:
         site = Path(tmp) / "site"
-        try:
-            run_git(
-                ["clone", "--depth", "1", "--branch", BRANCH, origin, str(site)]
-            )
-        except LocalPublishError as error:
-            raise LocalPublishError(
-                f"取回线上站点失败，本次不推送（线上分支未动）：{error}"
-            ) from error
+        restore_site(site, origin)
+        return publish_site(dist, site, origin, platforms)
 
-        replace_platform_dirs(dist, site, platforms)
-        rebuild_site_index(dist, site)
-        # Pages 默认会跑 Jekyll，下划线开头的文件会被吞掉；clone 出来的
-        # 站点已有它，touch 保证首次发布也不缺。
-        (site / ".nojekyll").touch()
 
-        try:
-            message = commit_and_force_push(site, origin, platforms)
-        except LocalPublishError as error:
-            raise LocalPublishError(
-                f"推送 {BRANCH} 失败（线上分支未动）：{error}"
-            ) from error
+def main() -> None:
+    """Actions 分两步调用，生成成稿时可读取线上行情落款。"""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("restore", "publish"))
+    parser.add_argument("site", type=Path)
+    parser.add_argument("--dist", type=Path, default=PROJECT_ROOT / "dist")
+    args = parser.parse_args()
 
-    safe_print(f"已强推 {BRANCH}：{message}")
-    return message
+    origin = origin_url()
+    if args.action == "restore":
+        restore_site(args.site, origin, allow_missing=True)
+    else:
+        record = read_record(args.dist)
+        if record is None:
+            raise LocalPublishError(f"缺少有效的 {args.dist / RECORD}")
+        platforms = [item["platform"] for item in record["platforms"]]
+        publish_site(args.dist, args.site, origin, platforms)
 
+
+if __name__ == "__main__":
+    main()

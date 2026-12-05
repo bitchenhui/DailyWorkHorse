@@ -45,19 +45,13 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s tests -t . -v
 
-      # runner 每次都是全新的，dist/ 从空开始。不先把线上站点取回来，
-      # 这一趟就会把另一个信息源上次发布的成稿从 Pages 上抹掉。
+      # 用独立目录保存旧站点，渲染时不能清掉准备归档的成稿。
       - name: Restore the published site
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git clone --depth 1 --branch gh-pages \
-              "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" dist; then
-            echo "已取回线上站点：$(ls dist | tr '\n' ' ')"
-          else
-            echo "gh-pages 尚不存在，从空站点开始"
-            mkdir -p dist && git -C dist init -q && git -C dist checkout -q -b gh-pages
-          fi
+          gh auth setup-git
+          python -m channels.ghpages restore published-site
 
       - name: Generate drafts
         env:
@@ -65,6 +59,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_API_BASE: ${{ secrets.LLM_API_BASE }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          PUBLISHED_SITE_DIR: published-site
           ENABLED_PLATFORMS: ${{ inputs.platforms }}
           TOPIC_OVERRIDE: ${{ inputs.topic }}
           PUBLIC_DRAFT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
@@ -74,33 +69,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: drafts-${{ github.run_number }}
-          # dist/ 是个 git 工作副本，别把 .git 目录一起打包进去。
-          path: |
-            dist/
-            !dist/.git
-          # 到期 GitHub 自动删，不必另跑清理任务。站点上永远只有各信息源
-          # 最新的一期，真正会无限长的只有 Artifact。
+          path: dist/
           retention-days: 7
 
       - name: Publish to gh-pages
         env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd dist
-          # Pages 默认会跑 Jekyll，下划线开头的文件会被吞掉。
-          touch .nojekyll
-          # 丢掉历史、重建成单提交再强推。gh-pages 装的是图片和视频，
-          # 按天累积提交会让仓库体积只涨不跌，而这些产物的历史版本没人回看
-          # ——真要回溯有 Artifact。分支只是发布载体，源码在 main 上。
-          rm -rf .git
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "${{ inputs.platforms }} @ $(date -u +%FT%TZ)"
-          git push -q --force \
-            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:gh-pages
-          echo "站点内容：$(ls | tr '\n' ' ')"
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: python -m channels.ghpages publish published-site
 
       # 跑挂了才最需要收到推送，所以整段都挂 always()。
       # tools/bark 只依赖标准库：装依赖或测试阶段就断掉时它也推得出去，
