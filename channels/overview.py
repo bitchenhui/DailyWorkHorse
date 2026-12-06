@@ -10,9 +10,36 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
+from urllib.parse import quote
 
 from core.config import PLATFORM_LABELS
 from renderers.theme import ACCENT, INK, MUTED
+
+
+def read_meta(directory: Path) -> dict:
+    """元数据不完整时跳过该条目，总览仍可正常生成。"""
+    try:
+        entry = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return entry if isinstance(entry, dict) else {}
+
+
+def archive_links(platform_dir: Path, prefix: str = "") -> str:
+    """生成某个平台的往期链接，两种页面只需传入各自的相对路径前缀。"""
+    entries = []
+    for page in (platform_dir / "archive").glob("*/index.html"):
+        meta = read_meta(page.parent)
+        if meta.get("date"):
+            entries.append((str(meta["date"]), page.parent.name, str(meta.get("title", ""))))
+    links = []
+    for date, directory, title in sorted(entries, reverse=True):
+        href = f"{prefix}archive/{quote(directory)}/index.html"
+        label = html.escape(f"{date} · {title}")
+        links.append(f'<a href="{html.escape(href, quote=True)}">{label}</a>')
+    if not links:
+        return ""
+    return '<p class="archive-links field-hint">往期　' + "　·　".join(links) + "</p>"
 
 
 def collect(root: Path) -> list[dict]:
@@ -20,12 +47,9 @@ def collect(root: Path) -> list[dict]:
     order = list(PLATFORM_LABELS)
     entries: list[dict] = []
     for path in root.glob("*/meta.json"):
-        try:
-            entry = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            # 半截文件不该让整页生成不出来。
-            continue
-        if isinstance(entry, dict) and entry.get("platform"):
+        entry = read_meta(path.parent)
+        if entry.get("platform"):
+            entry["archive_links"] = archive_links(path.parent, f"{quote(path.parent.name)}/")
             entries.append(entry)
 
     entries.sort(
@@ -50,7 +74,7 @@ def _entry(item: dict) -> str:
         <span class="meta">{html.escape(meta)}</span>
       </span>
       <span class="go">去发布 →</span>
-    </a>"""
+    </a>{item.get("archive_links", "")}"""
 
 
 def build_overview_page(entries: list[dict]) -> str:
@@ -78,6 +102,9 @@ def build_overview_page(entries: list[dict]) -> str:
     .title {{ font-size:13px; line-height:1.5; }}
     .meta {{ font-size:12px; color:{MUTED}; }}
     .go {{ font-size:13px; font-weight:600; color:{ACCENT}; white-space:nowrap; }}
+    .archive-links {{ margin:0 0 16px; padding:0 18px; font-size:12px;
+      line-height:1.9; color:{MUTED}; }}
+    .archive-links a {{ color:{ACCENT}; }}
     .note {{ margin:24px 0 0; font-size:12px; line-height:1.9; color:{MUTED}; }}
   </style>
 </head>
