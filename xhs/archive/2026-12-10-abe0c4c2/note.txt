@@ -1,0 +1,37 @@
+多模型订阅机器人集群登顶
+
+这份 GitHub 日榜聚焦近 24 小时新增星标，前五名覆盖机器人集群、智能体记忆、推理引擎、远程编程和 AI 副业，方向很集中。
+
+🥇 01｜stablyai/orca  +3.0k★
+可在桌面、移动端及远程环境运行多模型订阅机器人集群
+
+🥈 02｜hindsightai/hindsight  +2.2k★
+面向智能体的记忆系统，可通过持续学习积累信息
+
+🥉 03｜magnitudedev/magnitude  +1.8k★
+将大模型推理分布到显卡、内存与固态硬盘的引擎
+
+🔹 04｜pingdotgg/t3code  +1.2k★
+可通过电脑或手机远程控制多种命令行 AI 编程工具
+
+🔹 05｜XiaomingX/ai-money-maker-handbook  +1.2k★
+整理利用人工智能开展副业项目并获取额外收益的方法
+
+🔹 06｜PurpleDoubleD/locally-uncensored  +1.1k★
+集成聊天、图像视频生成与编程代理的本地 AI 桌面应用
+
+🔹 07｜zed-industries/gpui  +918★
+结合即时模式与保留模式的开源 Rust 图形界面框架
+
+🔹 08｜BitterSecurity/Decepticon  +910★
+面向红队安全测试的自主黑客智能代理
+
+🔹 09｜langbot-app/LangBot  +845★
+支持多平台接入、工作流编排与知识库集成的智能机器人平台
+
+🔹 10｜affaan-m/ECC  +820★
+围绕技能、记忆、安全与研究流程优化智能代理运行
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #开源项目 #人工智能 #大模型 #智能体 #TypeScript #Python #Rust

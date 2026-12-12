@@ -1,0 +1,37 @@
+今日榜首是智能体架构工具
+
+这是近 24 小时 GitHub 星标增长榜，前五名都被 AI 工具包了：智能体架构、本地大模型推理和生成式界面都值得看看 👀
+
+🥇 01｜RinDig/icm-architect  +2.7k★
+将任意流程或问题组织为智能体工作区架构的技能工具
+
+🥈 02｜Niko1221/Strata  +1.2k★
+让消费级设备一键运行大型人工智能模型的推理引擎
+
+🥉 03｜thesysdev/openui  +1.1k★
+面向生成式用户界面的开放标准与开发框架
+
+🔹 04｜mattpocock/skills  +838★
+汇集面向真实工程任务的智能体技能集合
+
+🔹 05｜Alishahryar1/free-claude-code  +736★
+在多种终端与集成开发环境中免费使用多家编码智能体
+
+🔹 06｜Infisical/infisical  +702★
+保护机密、证书、访问权限及智能体的开源平台
+
+🔹 07｜nextlevelbuilder/ui-ux-pro-max-skill  +606★
+为多平台专业界面设计提供智能体辅助能力
+
+🔹 08｜dmtrKovalenko/fframes  +480★
+强调执行效率的 Rust 程序化视频渲染框架
+
+🔹 09｜unslothai/unsloth  +476★
+在本地界面运行和训练多种主流生成式模型
+
+🔹 10｜andrewyng/openworker  +427★
+面向智能体任务的开放 Python 工具项目
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #GitHub榜单 #人工智能 #智能体 #大模型推理 #生成式界面 #Python #TypeScript

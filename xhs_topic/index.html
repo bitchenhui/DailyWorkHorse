@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Agent 进聊天工具后 · 小红书·主题成稿</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#eef0f3; color:#1a1d29;
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:10; padding:12px 18px;
+      background:rgba(255,255,255,.96); border-bottom:1px solid #dde0e6; }
+    .toolbar .row { display:flex; gap:10px; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; }
+    .brand { font-size:14px; font-weight:600; }
+    .brand a { color:#8b93a3; text-decoration:none; font-weight:500; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    button,.button { border:0; border-radius:7px; padding:9px 13px;
+      font:600 13px/1 sans-serif; cursor:pointer; text-decoration:none; }
+    .primary { color:#fff; background:#0f6f63; }
+    .secondary { color:#1a1d29; background:#eceef2; }
+    .ghost { color:#0f6f63; background:transparent; padding:6px 8px; }
+    .page { width:min(100%,700px); margin:22px auto 60px; padding:0 12px; }
+    .hint { margin:0 0 16px; color:#8b93a3; font-size:12px; line-height:1.8; }
+    .field-hint { margin:-2px 0 8px; color:#8b93a3; font-size:12px; line-height:1.6; }
+    .block { margin:0 0 22px; }
+    .block-head { display:flex; align-items:center; justify-content:space-between;
+      margin:0 0 10px; }
+    .block-head h2 { margin:0; font-size:13px; font-weight:600; color:#8b93a3;
+      letter-spacing:.04em; }
+    textarea { width:100%; padding:14px; border:1px solid #dde0e6; border-radius:10px;
+      background:#fff; font:400 13px/1.75 inherit; color:#1a1d29; resize:vertical; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+      gap:12px; }
+    .shot { position:relative; margin:0; background:#fff; border:1px solid #e2e5ea;
+      border-radius:10px; overflow:hidden; }
+    .shot img { display:block; width:100%; height:auto; }
+    .seq { position:absolute; top:8px; left:8px; min-width:22px; height:22px;
+      border-radius:11px; background:#1a1d29; color:#fff; font:600 12px/22px sans-serif;
+      text-align:center; }
+    .shot figcaption { display:flex; justify-content:flex-end;
+      padding:8px 10px; font-size:12px; color:#8b93a3; }
+    .shot a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    .clip { display:block; width:100%; max-height:74vh; border-radius:10px;
+      background:#000; }
+    .field-hint a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    #rich { background:#f5f6f8; border-radius:10px;
+      box-shadow:0 10px 30px rgba(26,29,41,.08); }
+    #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+      padding:10px 16px; border-radius:20px; background:#1a1d29; color:#fff;
+      font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; }
+    #toast.show { opacity:1; }
+    @media (max-width:620px) {
+      .actions { width:100%; }
+      button,.button { flex:1; text-align:center; white-space:nowrap; }
+      .page { margin-top:14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="row">
+      <div class="brand">小红书·主题成稿 ·
+        <a href="../index.html">返回总览</a></div>
+      <nav class="actions" aria-label="发布操作"><a class="button secondary" href="https://creator.xiaohongshu.com/publish/publish" target="_blank" rel="noopener">打开小红书创作服务平台</a></nav>
+    </div>
+  </header>
+  <main class="page">
+    <p class="hint">共 7 张图卡，按序号顺序上传，第 1 张即封面。<br>备选标题：别只看会聊天：Agent 落地先看这三步 / 把 AI 接进工作群</p>
+    
+    <section class="block"><div class="block-head"><h2>标题</h2><button class="ghost" type="button" onclick="copyField('field0')">复制</button></div><p class="field-hint">小红书标题上限 20 字</p><textarea id="field0" rows="2" readonly>AI Agent 进聊天工具后</textarea></section><section class="block"><div class="block-head"><h2>正文</h2><button class="ghost" type="button" onclick="copyField('field1')">复制</button></div><textarea id="field1" rows="14" readonly>现在越来越多 AI Agent 被装进聊天工具。听起来像“自动干活”，但真正有用的，通常不是它替你做完所有事，而是先把一段重复流程接起来。
+
+把 AI Agent 塞进日常聊天工具后，普通人真正能省下哪些工作步骤
+
+01｜先找对话里的重复动作
+比如每天在群里汇总需求、整理会议记录、跟进待办。这些任务边界清楚，材料也大多在聊天里，很适合让 Agent 先收集信息、列清单。比起让它突然写完整方案，先让它把杂活做扎实更靠谱。
+
+02｜让 Agent 负责推进
+真正省时间的往往不是“回答一次”，而是持续推进：提醒你谁没回复、发现需求有冲突、把待办同步到表格。前提是每一步都能追溯来源，出错后也知道该去哪里核对，而不是直接删掉全部记录。
+
+03｜权限边界要主动收紧
+能不能发消息、改数据、调用外部服务，最好逐项开放。先从只读和建议模式开始，再逐步让它执行低风险动作。Agent 越像能干事的同事，越要明确它不能碰什么，不然“自动化”很容易变成“自动化返工”。
+
+04｜别被项目数量带偏
+看到各种 AI 副业清单、自动化平台或模型框架，很容易以为装得越多越强。我的判断是，普通人选一个每天都会遇到的场景就够了：先用起来，跑通流程，再考虑接入更多工具和模型。
+
+05｜用结果衡量有没有用
+别只统计 Agent 说了多少话，更该看它是否减少复制粘贴、减少漏跟进、缩短任务从开始到完成的时间。如果只是把手动步骤搬到另一个界面，还多了一层沟通成本，那就还没真正进入工作流。
+
+💬 你每天最想交给 AI Agent 的重复工作是什么？具体到一项就够了。</textarea></section><section class="block"><div class="block-head"><h2>话题标签</h2><button class="ghost" type="button" onclick="copyField('field2')">复制</button></div><p class="field-hint">粘贴过去只是普通文字；想进话题页得在正文末尾逐个敲 # 再从下拉里选。</p><textarea id="field2" rows="2" readonly>#AIAgent #效率工具 #职场自动化 #工作流 #AI普通人 #聊天机器人 #职业成长 #效率提升</textarea></section>
+    <section class="block"><div class="block-head"><h2>图片素材</h2><button class="ghost" type="button" onclick="downloadAll()">全部下载</button></div><p class="field-hint">按角标顺序上传；手机端长按图片即可保存。</p><div class="gallery"><figure class="shot"><span class="seq">1</span><img src="card_01.png" alt="第 1 张图卡" loading="lazy"><figcaption><a download="card_01.png" href="card_01.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">2</span><img src="card_02.png" alt="第 2 张图卡" loading="lazy"><figcaption><a download="card_02.png" href="card_02.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">3</span><img src="card_03.png" alt="第 3 张图卡" loading="lazy"><figcaption><a download="card_03.png" href="card_03.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">4</span><img src="card_04.png" alt="第 4 张图卡" loading="lazy"><figcaption><a download="card_04.png" href="card_04.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">5</span><img src="card_05.png" alt="第 5 张图卡" loading="lazy"><figcaption><a download="card_05.png" href="card_05.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">6</span><img src="card_06.png" alt="第 6 张图卡" loading="lazy"><figcaption><a download="card_06.png" href="card_06.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">7</span><img src="card_07.png" alt="第 7 张图卡" loading="lazy"><figcaption><a download="card_07.png" href="card_07.png">下载</a></figcaption></figure></div><script>const ASSETS = ["card_01.png", "card_02.png", "card_03.png", "card_04.png", "card_05.png", "card_06.png", "card_07.png"];</script></section>
+    
+  <!-- archive-links --><p class="archive-links field-hint">往期　<a href="archive/2026-12-11-agent/index.html">2026-12-11 · 别急着让 Agent 写代码</a>　·　<a href="archive/2026-12-10-ai/index.html">2026-12-10 · 我把一天的算法工作拆给了 AI</a>　·　<a href="archive/2026-12-09-ai/index.html">2026-12-09 · 别急着给 AI 投喂代码，先设计好工作区</a>　·　<a href="archive/2026-12-08-b67899bf/index.html">2026-12-08 · 大模型开始装进普通电脑了</a>　·　<a href="archive/2026-12-07-agent/index.html">2026-12-07 · Agent 能整理项目，但别让它直接动手</a>　·　<a href="archive/2026-12-06-design-md/index.html">2026-12-06 · 一份 DESIGN.md</a></p><!-- /archive-links --></main>
+  <div id="toast" role="status" aria-live="polite">已复制</div>
+  <script>
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    async function copyRich() {
+      const article = document.getElementById("rich");
+      const wrapped = `<!DOCTYPE html><html><body>${article.innerHTML}</body></html>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([wrapped], {type:"text/html;charset=utf-8"}),
+            "text/plain": new Blob([article.innerText], {type:"text/plain;charset=utf-8"})
+          })]);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(article);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          document.execCommand("copy");
+          selection.removeAllRanges();
+        }
+        toast("已复制，可粘贴到公众号编辑器");
+      } catch (error) {
+        toast("复制失败，请手动选择正文");
+      }
+    }
+    async function copyField(id) {
+      const area = document.getElementById(id);
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch (error) {
+        area.removeAttribute("readonly");
+        area.select();
+        document.execCommand("copy");
+        area.setAttribute("readonly", "readonly");
+      }
+      toast("已复制");
+    }
+    function downloadAll() {
+      if (typeof ASSETS === "undefined") return;
+      ASSETS.forEach((name, index) => setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = name;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }, index * 350));
+      toast("开始逐张下载，手机端也可长按图片保存");
+    }
+  </script>
+</body>
+</html>

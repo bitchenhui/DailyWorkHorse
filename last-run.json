@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "platforms": [
+    {
+      "platform": "xhs_topic",
+      "label": "小红书·主题",
+      "title": "AI Agent 进聊天工具后"
+    }
+  ],
+  "idle": [],
+  "failed": []
+}
