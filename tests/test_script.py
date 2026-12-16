@@ -136,12 +136,12 @@ class ParseScriptTests(unittest.TestCase):
 
     def test_oversized_heading_and_visual_hint_are_truncated(self) -> None:
         data = json.loads(_VALID_RAW)
-        data["pages"][0]["heading"] = "这是一个远远超过十八个字上限的小标题句子"
+        data["pages"][0]["heading"] = "标题" * 15
         data["pages"][0]["visual_hint"] = "这是一个远远超过二十个字上限的视觉提示句子"
 
         page = parse_script(json.dumps(data, ensure_ascii=False), _EXPERIENCES).pages[0]
 
-        self.assertEqual(18, len(page["heading"]))
+        self.assertEqual(28, len(page["heading"]))
         self.assertEqual(20, len(page["visual_hint"]))
 
 

@@ -11,7 +11,7 @@ from PIL import Image
 
 from enrich import script
 from renderers import fonts, scriptcards
-from renderers.theme import DARK
+from renderers.theme import DARK, DARK2, LIGHT
 from sources import script as source
 from tests.fixtures import make_script_bundle, make_script_copy
 
@@ -74,6 +74,27 @@ class ScriptLimitTests(unittest.TestCase):
         copy = script.parse_script(json.dumps(self.data))
         self.assertEqual("甲" * 65 + "。…", copy.pages[0]["body"])
         self.assertEqual("甲" * 79 + "…", script._clip_body("甲" * 81, 80))
+
+    def test_long_heading_survives_file_reload_and_prompt_matches(self):
+        heading = "OpenAI、ChatGPT、Codex 谁管谁"
+        self.data["pages"][0]["heading"] = heading
+        bundle = source.bundle_from_script_data(self.data, "", [])
+        self.assertEqual(heading, bundle.script.pages[0]["heading"])
+        self.assertIn("每页 heading 不超过 28 字", script.SYSTEM_PROMPT)
+
+    def test_full_width_heading_fits_all_themes(self):
+        bundle = make_script_bundle()
+        page = bundle.script.pages[0]
+        page["heading"] = "模型" * 14
+        for theme in (DARK, DARK2, LIGHT):
+            with self.subTest(theme=theme.name):
+                font = scriptcards._card_heading_font(page, theme)
+                self.assertLessEqual(fonts.text_width(page["heading"], font), theme.content_width)
+                with mock.patch.object(scriptcards, "_draw_title_lines", wraps=scriptcards._draw_title_lines) as draw:
+                    scriptcards._point_card(bundle, page, 2, 6, theme)
+                lines = draw.call_args.args[2]
+                self.assertEqual(page["heading"], "".join(lines))
+                self.assertLessEqual(len(lines), theme.heading_max_lines)
 
     def test_hot_ref_boundary(self):
         self.data["hot_ref"] = "热" * 20

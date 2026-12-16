@@ -457,11 +457,12 @@ def _point_card(
     image, draw = _canvas(theme=theme)
     _draw_header(draw, index, total, theme)
 
-    heading_font = load_font(theme.point_heading_font, bold=True)
-    heading_lines = wrap(
-        sanitize(page["heading"]), heading_font, theme.content_width,
-        max_lines=theme.heading_max_lines, avoid_line_start=True,
-    )
+    heading = sanitize(page["heading"])
+    for size in range(theme.point_heading_font, theme.card_heading_min_font - 1, -2):
+        heading_font = load_font(size, bold=True)
+        heading_lines = wrap(heading, heading_font, theme.content_width, avoid_line_start=True)
+        if len(heading_lines) <= theme.heading_max_lines:
+            break
 
     shot_path = _resolve_shot(_experience_for(bundle, page))
     if shot_path:

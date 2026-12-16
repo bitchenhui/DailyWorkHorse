@@ -23,7 +23,7 @@ from core.console import safe_print
 from core.models import Experience, ScriptCopy, ScriptPage, ScriptTable, TitleCandidate
 from enrich.social import clean_tags, fit_title
 
-HEADING_LIMIT = 18
+HEADING_LIMIT = 28
 VISUAL_HINT_LIMIT = 20
 BODY_MIN = 20
 MIN_PAGES, MAX_PAGES = 3, 5
