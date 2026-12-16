@@ -173,6 +173,14 @@ def _page_number(draw: ImageDraw.ImageDraw, index: int, total: int, theme: Scrip
     draw.text((WIDTH - theme.margin - width, 1330), text, font=font, fill=theme.muted)
 
 
+def _draw_footer(
+    draw: ImageDraw.ImageDraw, bundle: ScriptBundle, index: int, total: int, theme: ScriptTheme,
+) -> None:
+    footer = f"{bundle.date_text} · {theme.footer_label}"
+    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
+    _page_number(draw, index, total, theme=theme)
+
+
 def _big_title_font(text: str, tiers: tuple[tuple[int, int, int], ...]):
     """按长度分档字号：短句放大号才撑得起封面，长句缩小避免三行装不下。"""
     for max_len, size, line_height in tiers:
@@ -205,13 +213,15 @@ def _cover_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> 
     script = bundle.script
     cover_shot = _resolve_cover_image(bundle)
 
-    # 热点 chip：hot_ref 截断到一行，放不下就缩字号，绝不顶出画布。
+    # 热点 chip：先缩字号，仍放不下就折行，完整保留文案。
     chip_text = sanitize(script.hot_ref) or "本期热点"
     chip_font = fit_font_size(
         chip_text, theme.content_width - 64, theme.chip_font, 18, bold=True
     )
-    chip_width = int(text_width(chip_text, chip_font)) + 56
-    chip_height = chip_font.size + 26
+    chip_lines = wrap(chip_text, chip_font, theme.content_width - 64)
+    chip_width = int(max(text_width(line, chip_font) for line in chip_lines)) + 56
+    chip_step = chip_font.size + 6
+    chip_height = chip_step * len(chip_lines) + 20
 
     # 大字钩子标题：自动按字数缩放。带封面图时最多 2 行——下面要给图
     # 留出 ~520px，3 行标题会把图挤到身份行上。
@@ -242,19 +252,26 @@ def _cover_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> 
 
     title_gap = theme.cover_title_gap
     angle_gap = theme.cover_angle_gap
+    # 标题、角度和实际展示的图片整体居中。contain 不放大小图。
+    block_height = (
+        chip_height + title_gap + len(title_lines) * title_line_height
+        + (angle_gap + len(angle_lines) * 52 if angle_lines else 0)
+    )
+    start = theme.cover_shot_top
+    end = theme.cover_image_bottom if bundle.identity or cover_shot else 1300
     if cover_shot:
-        # 有封面图：标题块贴顶（170），把整段竖直空间让给图。
-        top = theme.cover_shot_top
-    else:
-        # chip + 标题 + 角度是一整块，在 170–1180 之间垂直居中：块短时上下
-        # 留白对称（而不是全部堆在顶部、下半张卡空着），块长时贴顶。
-        block_height = (
-            chip_height
-            + title_gap
-            + len(title_lines) * title_line_height
-            + (angle_gap + len(angle_lines) * 52 if angle_lines else 0)
-        )
-        top = 170 + max(0, (1180 - 170 - block_height) // 2)
+        gap = 26 if theme.large_shots else 36
+        frame = 0 if theme.large_shots else 24
+        block_height += gap + frame
+        shot_height = min(theme.cover_image_height, end - start - block_height)
+        if not theme.large_shots or (script.image_fit or theme.image_fit) != "cover-top":
+            width = theme.content_width
+            if not theme.large_shots:
+                width = min(width, theme.shot_max_width)
+            with Image.open(cover_shot) as source:
+                shot_height = min(shot_height, source.height, int(source.height * width / source.width))
+        block_height += shot_height
+    top = start + max(0, (end - start - block_height) // 2)
 
     draw.rounded_rectangle(
         (theme.margin, top, theme.margin + chip_width, top + chip_height),
@@ -263,7 +280,10 @@ def _cover_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> 
         outline=theme.chip_outline,
         width=2,
     )
-    _draw_mixed_line(draw, (theme.margin + 28, top + 13), chip_text, chip_font, theme.chip_ink, theme=theme)
+    _draw_mixed_lines(
+        draw, (theme.margin + 28, top + 13), chip_lines, chip_font, theme.chip_ink,
+        chip_step, theme=theme,
+    )
 
     title_spans = script.titles[0].get("highlights", []) if script.titles else []
     y = _draw_title_lines(
@@ -277,21 +297,14 @@ def _cover_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -> 
         )
         y += angle_gap + len(angle_lines) * 52
 
-    if cover_shot and theme.large_shots:
-        shot_top = y + 26
-        shot_height = min(theme.cover_image_height, theme.cover_image_bottom - shot_top)
-        _paste_feature_shot(
-            image, cover_shot, shot_top, shot_height, script.image_fit, theme,
-        )
-    elif cover_shot:
-        # 截图放在标题块下方的圆角框里：等比缩放居中，高度约 520px，
-        # 标题块太长放不下时收缩高度，绝不压到身份行。
-        _paste_shot(
-            image, cover_shot,
-            int(y) + 36, theme.cover_image_bottom,
-            framed=True,
-            max_h=theme.cover_image_height, theme=theme,
-        )
+    if cover_shot and shot_height > 0:
+        if theme.large_shots:
+            _paste_feature_shot(image, cover_shot, y + gap, shot_height, script.image_fit, theme)
+        else:
+            _paste_shot(
+                image, cover_shot, y + gap, y + gap + shot_height + frame,
+                framed=True, max_h=shot_height, theme=theme,
+            )
 
     # 一行身份小字：来自 persona「我是谁」第一句。固定在 footer 上方，
     # 作为底部锚点，与居中的标题块拉开呼吸感。
@@ -505,9 +518,7 @@ def _point_card(
             theme.plain_body_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {theme.footer_label}"
-    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
-    _page_number(draw, index, total, theme=theme)
+    _draw_footer(draw, bundle, index, total, theme)
     return image
 
 
@@ -612,9 +623,7 @@ def _screenshot_card(
         caption_lines, caption_font, theme.body, theme.shot_card_caption_line_height, theme=theme,
     )
 
-    footer = f"{bundle.date_text} · {theme.footer_label}"
-    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
-    _page_number(draw, index, total, theme=theme)
+    _draw_footer(draw, bundle, index, total, theme)
     return image
 
 
@@ -729,9 +738,7 @@ def _table_card(
             caption_lines, caption_font, theme.body, theme.table_caption_line_height, theme=theme,
         )
 
-    footer = f"{bundle.date_text} · {theme.footer_label}"
-    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
-    _page_number(draw, index, total, theme=theme)
+    _draw_footer(draw, bundle, index, total, theme)
     return image
 
 
@@ -808,9 +815,7 @@ def _steps_card(
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {theme.footer_label}"
-    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
-    _page_number(draw, index, total, theme=theme)
+    _draw_footer(draw, bundle, index, total, theme)
     return image
 
 
@@ -874,9 +879,7 @@ def _checklist_card(
         )
         y += slot
 
-    footer = f"{bundle.date_text} · {theme.footer_label}"
-    draw.text((theme.margin, 1330), sanitize(footer), font=load_font(theme.footer_font), fill=theme.muted)
-    _page_number(draw, index, total, theme=theme)
+    _draw_footer(draw, bundle, index, total, theme)
     return image
 
 
@@ -945,7 +948,7 @@ def _closing_card(bundle: ScriptBundle, total: int, theme: ScriptTheme = DARK) -
     ):
         draw.text((theme.margin, y), line, font=load_font(theme.footer_font), fill=theme.muted)
         y += 40
-    _page_number(draw, total, total, theme=theme)
+    _draw_footer(draw, bundle, total, total, theme)
     return image
 
 

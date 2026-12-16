@@ -27,7 +27,8 @@ HEADING_LIMIT = 18
 VISUAL_HINT_LIMIT = 20
 BODY_MIN = 20
 MIN_PAGES, MAX_PAGES = 3, 5
-MAX_SCRIPT_FILE_PAGES = 6
+MAX_SCRIPT_FILE_PAGES = 12
+HOT_REF_LIMIT = 20
 TITLE_FORMULAS = ("数字", "反常识", "对照", "身份代入", "损失规避")
 
 # 攻略形态的页类型。旧 script.json 没有 type 字段，一律按 point 处理。
@@ -45,10 +46,10 @@ ITEM_LIMIT = 30
 # 各卡型正文的字数上限（prompt 里同款约束，解析层兜底截断）。
 BODY_MAX_BY_TYPE = {
     "point": 130,
-    "screenshot": 60,   # 图下说明只有 2–3 行
-    "table": 40,        # 表格自己承载信息，正文只做引导
-    "steps": 60,
-    "checklist": 60,
+    "screenshot": 80,
+    "table": 80,
+    "steps": 80,
+    "checklist": 80,
 }
 
 SYSTEM_PROMPT = (
@@ -68,7 +69,7 @@ SYSTEM_PROMPT = (
     f"2. topic：本期脚本的一句话主题；angle：切入角度的一句话表述"
     "（为什么从这个热点切入、对读者意味着什么），不超过 "
     f"{ANGLE_LIMIT} 字（封面只有两行容量）\\n"
-    "3. hot_ref：所选热点的标题，**原样照抄**输入里的热点标题\\n"
+    "3. hot_ref：所选热点的标题，不超过 20 字，短标题照抄，超过时提炼核心信息\\n"
     "4. experience_id：所选素材条目的 id，或 null；引用了素材的那一页"
     "在 pages 里也带上相同的 experience_id\\n"
     "5. cover_image：封面配图路径，仅当主人给定或素材截图适合当封面时填"
@@ -82,17 +83,17 @@ SYSTEM_PROMPT = (
     f"每页 heading 不超过 {HEADING_LIMIT} 字，另按 type 给出载荷：\\n"
     "   - type=point：纯观点页，body 60–130 字，口语化、有具体信息或例子"
     "（能用别的卡型就别用 point）\\n"
-    "   - type=screenshot：截图页，body 不超过 60 字（图下说明 2–3 行）；"
+    "   - type=screenshot：截图页，body 不超过 80 字；"
     "image 填截图路径（相对仓库，如 assets/screenshots/xxx.png），该页"
     " experience_id 对应素材有截图时可以不填 image（自动使用），页级 image 优先\\n"
-    "   - type=table：对比表页，body 不超过 40 字；table 给"
+    "   - type=table：对比表页，body 不超过 80 字；table 给"
     f" columns（{TABLE_MIN_COLUMNS}–{TABLE_MAX_COLUMNS} 列）与"
     f" rows（{TABLE_MIN_ROWS}–{TABLE_MAX_ROWS} 行），每个单元格不超过"
     f" {TABLE_CELL_LIMIT} 字\\n"
-    f"   - type=steps：步骤页，body 不超过 60 字；steps 给 {STEPS_MIN}–"
+    f"   - type=steps：步骤页，body 不超过 80 字；steps 给 {STEPS_MIN}–"
     f"{STEPS_MAX} 步，每步不超过 {STEP_LIMIT} 字，写清可执行的动作；"
     "有素材依据时可写具体命令、按钮名或设置项\\n"
-    f"   - type=checklist：清单页，body 不超过 60 字；items 给 {ITEMS_MIN}–"
+    f"   - type=checklist：清单页，body 不超过 80 字；items 给 {ITEMS_MIN}–"
     f"{ITEMS_MAX} 条，每条不超过 {ITEM_LIMIT} 字\\n"
     "   各页只带自己 type 需要的字段，别的全删掉。visual_hint 不超过 "
     f"{VISUAL_HINT_LIMIT} 字，给制卡用的视觉提示：用哪个卡型、配哪张图"
@@ -268,6 +269,16 @@ def _clean_lines(
     return lines[:maximum], None
 
 
+def _clip_body(body: str, limit: int) -> str:
+    if len(body) <= limit:
+        return body
+    prefix = body[:limit - 1].rstrip()
+    ends = list(re.finditer(r'[。！？!?]|\.(?=\s)', prefix))
+    if ends:
+        prefix = prefix[:ends[-1].end()]
+    return prefix.rstrip("，、；：,;:") + "…"
+
+
 def _clean_pages(
     raw: object, allowed: set[str], max_pages: int,
 ) -> tuple[list[ScriptPage], list[str]]:
@@ -290,9 +301,7 @@ def _clean_pages(
 
         page: ScriptPage = {
             "heading": heading[:HEADING_LIMIT],
-            # 各卡型的正文字数上限不同（表格页 40、截图页 60）：截断而不是
-            # 报错——正文在这些卡里只是引导，超长的部分本来就该删。
-            "body": body[: BODY_MAX_BY_TYPE[page_type]],
+            "body": _clip_body(body, BODY_MAX_BY_TYPE[page_type]),
             "visual_hint": " ".join(
                 str(item.get("visual_hint") or "").split()
             )[:VISUAL_HINT_LIMIT],
@@ -339,6 +348,8 @@ def _clean_pages(
                 page["steps" if page_type == "steps" else "items"] = lines
 
         pages.append(page)
+    if len(pages) > max_pages:
+        safe_print(f"WARNING: 脚本正文共 {len(pages)} 页，超过上限，仅保留前 {max_pages} 页")
     return pages[:max_pages], problems
 
 
@@ -368,6 +379,8 @@ def parse_script(
         problems.append("缺 angle")
     if not hot_ref:
         problems.append("缺 hot_ref")
+    elif len(hot_ref) > HOT_REF_LIMIT:
+        problems.append(f"hot_ref 超过 {HOT_REF_LIMIT} 字")
     if not titles:
         problems.append("缺可用 titles")
     if not hook:
@@ -433,10 +446,10 @@ def _build_user_prompt(
     if topic_override:
         sections.append(
             f"=== 主人指定的热点/角度 ===\n{topic_override}\n"
-            "以主人指定的内容为本期热点或切入角度，hot_ref 照抄这句话；不要写热点缺位。"
+            "以主人指定的内容为本期热点或切入角度，20 字以内时 hot_ref 照抄这句话；不要写热点缺位，超长时概括到 20 字以内。"
         )
     elif hot_fuel:
-        sections.append(f"=== 今日热点素材（从中选 1 个，hot_ref 原样抄其标题） ===\n{hot_fuel}")
+        sections.append(f"=== 今日热点素材（从中选 1 个，短标题照抄，超长时概括到 20 字以内） ===\n{hot_fuel}")
     else:
         sections.append("今日热点素材为空：请写一条「热点缺位」的说明性 angle，不得编造热点")
     digest = _experience_digest(experiences)
@@ -464,8 +477,14 @@ def generate(
     avoid: str,
     extra_numbers: str = "",
     topic_override: str = "",
+    pages: int | None = None,
 ) -> ScriptCopy:
     """按人设 + 热点 + 素材库写一期攻略脚本；两次尝试都失败就抛错。"""
+    system = SYSTEM_PROMPT
+    if pages is not None:
+        if not MIN_PAGES <= pages <= MAX_SCRIPT_FILE_PAGES:
+            raise ValueError(f"pages 应为 {MIN_PAGES}–{MAX_SCRIPT_FILE_PAGES}")
+        system = system.replace(f"pages：{MIN_PAGES}–{MAX_PAGES} 页", f"pages：{pages} 页")
     user = _build_user_prompt(
         persona, hot_fuel, experiences, avoid, extra_numbers, topic_override=topic_override
     )
@@ -473,9 +492,13 @@ def generate(
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            return parse_script(
-                llm.complete(SYSTEM_PROMPT, user), experiences, topic_override=topic_override
+            copy = parse_script(
+                llm.complete(system, user), experiences, topic_override=topic_override,
+                max_pages=pages or MAX_PAGES,
             )
+            if pages is not None and len(copy.pages) != pages:
+                raise ValueError(f"要求 {pages} 页，实际生成 {len(copy.pages)} 页")
+            return copy
         except Exception as exc:  # noqa: BLE001 — 允许一次重试
             last_error = exc
             safe_print(f"  脚本内容解析失败，重试中（{attempt + 1}/2）: {exc}")

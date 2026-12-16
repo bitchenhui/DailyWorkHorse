@@ -92,7 +92,7 @@ class ScriptThemeTests(unittest.TestCase):
             [f"{i:02d} / 08" for i in range(1, 9)],
             [text for text in text_calls if text.endswith(" / 08")],
         )
-        self.assertEqual(6, text_calls.count("2026-12-03 · AI 工具攻略"))
+        self.assertEqual(7, text_calls.count("2026-12-03 · AI 工具攻略"))
         self.assertEqual(1, text_calls.count("2026-12-03 · 实践分享"))
 
     def test_dark2_wrapped_lines_do_not_start_with_punctuation(self):
