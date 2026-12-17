@@ -47,9 +47,9 @@ class TopicOverrideTests(unittest.TestCase):
         self.assertEqual(topic, result["hot_ref"])
         self.assertEqual(topic, result["topic_override"])
 
-    def test_user_prompt_without_override_is_unchanged(self) -> None:
+    def test_user_prompt_without_override(self) -> None:
         for hot_fuel, hot_section in (
-            ("热点 A", "=== 今日热点素材（从中选 1 个，hot_ref 原样抄其标题） ===\n热点 A"),
+            ("热点 A", "=== 今日热点素材（从中选 1 个，短标题照抄，超长时概括到 20 字以内） ===\n热点 A"),
             ("", "今日热点素材为空：请写一条「热点缺位」的说明性 angle，不得编造热点"),
         ):
             with self.subTest(hot_fuel=hot_fuel):

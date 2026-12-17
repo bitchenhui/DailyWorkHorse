@@ -22,7 +22,7 @@ _VALID_RAW = json.dumps(
     {
         "topic": "用 agent 写脚本前，先看我的失败数据",
         "angle": "热点都在吹 AI 写代码，我说说真实成功率",
-        "hot_ref": "acme/awesome-agent-framework",
+        "hot_ref": "acme/agent-framework",
         "experience_id": "claude-transcode",
         "titles": [
             {"text": "让 AI 写脚本，42% 都失败了", "formula": "数字"},
@@ -64,7 +64,7 @@ class ParseScriptTests(unittest.TestCase):
         copy = parse_script(_VALID_RAW, _EXPERIENCES)
 
         self.assertEqual("用 agent 写脚本前，先看我的失败数据", copy.topic)
-        self.assertEqual("acme/awesome-agent-framework", copy.hot_ref)
+        self.assertEqual("acme/agent-framework", copy.hot_ref)
         self.assertEqual(3, len(copy.titles))
         self.assertEqual("数字", copy.titles[0]["formula"])
         self.assertEqual(3, len(copy.pages))
@@ -136,12 +136,12 @@ class ParseScriptTests(unittest.TestCase):
 
     def test_oversized_heading_and_visual_hint_are_truncated(self) -> None:
         data = json.loads(_VALID_RAW)
-        data["pages"][0]["heading"] = "这是一个远远超过十八个字上限的小标题句子"
+        data["pages"][0]["heading"] = "标题" * 15
         data["pages"][0]["visual_hint"] = "这是一个远远超过二十个字上限的视觉提示句子"
 
         page = parse_script(json.dumps(data, ensure_ascii=False), _EXPERIENCES).pages[0]
 
-        self.assertEqual(18, len(page["heading"]))
+        self.assertEqual(28, len(page["heading"]))
         self.assertEqual(20, len(page["visual_hint"]))
 
 

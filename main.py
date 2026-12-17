@@ -12,6 +12,7 @@ import sys
 import traceback
 
 import pipeline
+from enrich.script import MAX_SCRIPT_FILE_PAGES, MIN_PAGES
 from core.config import load_dotenv
 
 load_dotenv()
@@ -31,6 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="今天想聊的主题（xhs_topic 用）或想蹭的热点/角度（xhs_script 用）；"
         "不传则自动选题",
+    )
+    parser.add_argument(
+        "--pages", type=int, choices=range(MIN_PAGES, MAX_SCRIPT_FILE_PAGES + 1),
+        help="生成 xhs_script 的正文页数（默认 3–5 页，不含封面和收尾）",
     )
     parser.add_argument(
         "--script-file",
@@ -60,6 +65,8 @@ def main() -> int:
         os.environ["ENABLED_PLATFORMS"] = "xhs_script"
     if args.script_file.strip():
         os.environ["SCRIPT_FILE"] = args.script_file.strip()
+    if args.pages is not None:
+        os.environ["SCRIPT_PAGES"] = str(args.pages)
     if args.topic.strip():
         os.environ["TOPIC_OVERRIDE"] = args.topic.strip()
     if args.publish:

@@ -27,7 +27,7 @@ from tests.fixtures import make_experience, make_script_bundle
 _RAW_BASE = {
     "topic": "用 agent 写脚本前，先看我的失败数据",
     "angle": "热点都在吹 AI 写代码，我说说真实成功率与绕开步骤",
-    "hot_ref": "acme/awesome-agent-framework",
+    "hot_ref": "acme/agent-framework",
     "experience_id": "claude-transcode",
     "cover_image": None,
     "titles": [

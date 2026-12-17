@@ -11,7 +11,13 @@ from PIL import ImageDraw, ImageFont
 
 # 连续的 ASCII 单词（含常见标识符字符）视为不可断开的最小单元，
 # 避免把 owner/repo-name 这类项目名从中间截断。
-_WORD = re.compile(r"[A-Za-z0-9]+(?:[._\-+/][A-Za-z0-9]+)*")
+_CJK_WORDS = (
+    "它背后", "订阅", "公司", "模型", "背后", "工具", "用户", "账号", "付费", "免费",
+    "价格", "额度", "服务", "团队", "个人", "数据", "文件", "截图", "代码", "项目",
+    "设置", "选择", "使用", "生成", "输入", "输出", "任务", "步骤", "配置", "自动",
+    "平台", "应用", "功能", "接口", "调用", "问题", "结果", "工作", "学习", "分享",
+)
+_WORD = re.compile(r"[A-Za-z0-9]+(?:[._\-+/][A-Za-z0-9]+)*|" + "|".join(_CJK_WORDS))
 
 # 中文字体没有 emoji 字形，直接绘制会出现豆腐块。这里剥离 emoji 区段，
 # 但避开自己在用的 ★(U+2605)、→(U+2192)、·(U+00B7) 等符号。
@@ -75,7 +81,7 @@ def center_text(
 
 
 def _tokenize(text: str) -> list[str]:
-    """切成最小换行单元：英文单词整体保留，中文逐字。"""
+    """切成最小换行单元：英文单词整体保留，中文优先保留常用词。"""
     tokens: list[str] = []
     index = 0
     for match in _WORD.finditer(text):
@@ -113,7 +119,7 @@ def wrap(
     """按像素宽度折行，超出 ``max_lines`` 时在末行加省略号。
 
     ``avoid_line_start=True`` 时避免折出的行以中文标点（，。、；：！？）」』%
-    等）开头：行首是这类标点就把上一行末尾一个字符挪下来；挪下来会超宽的
+    等）开头：行首是这类标点就把上一行末尾一个词挪下来；挪下来会超宽的
     话改为把标点挤回上一行末尾——上一行因此超宽一个标点的宽度是可接受的，
     悬挂标点比行首标点好看。默认 False，既有调用方的折行结果逐字节不变。
     """
@@ -167,10 +173,12 @@ def _avoid_punct_line_starts(
         previous = lines[index - 1]
         if not previous:
             continue
-        moved = previous[-1] + line
-        if previous[-1] not in _LINE_START_PUNCT and text_width(moved, font) <= max_width:
-            # 上一行末尾一个字符挪下来，行首标点随之有了陪伴。
-            lines[index - 1] = previous[:-1]
+        tail = _tokenize(previous)[-1]
+        moved = tail + line
+        if (tail != previous and previous[-1] not in _LINE_START_PUNCT
+                and text_width(moved, font) <= max_width):
+            # 上一行末尾一个词挪下来，行首标点随之有了陪伴。
+            lines[index - 1] = previous[:-len(tail)]
             lines[index] = moved
         else:
             # 挪不动就把标点挤回上一行末尾，允许上一行超宽一个标点的宽度。

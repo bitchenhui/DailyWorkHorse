@@ -94,7 +94,7 @@ def make_script_copy() -> ScriptCopy:
     return ScriptCopy(
         topic="用 agent 写转码脚本，我踩的坑你直接绕开",
         angle="热点都在吹 AI 写代码，我说说真实成功率",
-        hot_ref="acme/awesome-agent-framework",
+        hot_ref="acme/agent-framework",
         experience_id="claude-transcode",
         titles=[
             {"text": "让 AI 写脚本，42% 都失败了", "formula": "数字"},

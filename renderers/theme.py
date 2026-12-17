@@ -81,7 +81,7 @@ class ScriptTheme:
     plain_body_line_height: int = 72
     plain_body_max_lines: int = 10
     card_heading_font: int = 54
-    card_heading_min_font: int = 40
+    card_heading_min_font: int = 32  # 28 个全角字可放进 912px
     lede_font: int = 34
     lede_line_height: int = 50
     lede_max_lines: int = 2
@@ -200,7 +200,6 @@ DARK2 = replace(
     checkmark=True,
     cover_image_height=720,
     card_heading_font=76,
-    card_heading_min_font=48,
     table_cell_pad_x=28,
     table_cell_font=36,
     table_row_height=86,
