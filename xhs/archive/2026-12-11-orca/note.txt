@@ -1,0 +1,37 @@
+Orca领跑，多机器人编排工具登顶
+
+这份 GitHub 日榜聚焦近 24 小时新增星标。Orca 以 3341 颗星领跑，LangBot、Magnitude 和 ARTEX 也表现亮眼，想找 AI 编排、代理或本地推理项目可以重点看看。
+
+🥇 01｜stablyai/orca  +3.3k★
+基于自有订阅运行多机器人舰队的多端 AI 编排工具
+
+🥈 02｜langbot-app/LangBot  +1.6k★
+面向多平台聊天场景的 AI 代理与工作流编排框架
+
+🥉 03｜magnitudedev/magnitude  +1.5k★
+让日常电脑也能运行大模型的跨设备开源推理引擎
+
+🔹 04｜BaaRai/ARTEX  +1.4k★
+可自托管、模型无关且强调证据留存的自主渗透测试系统
+
+🔹 05｜XiaomingX/ai-money-maker-handbook  +1.3k★
+介绍利用人工智能开展副业项目的开源实践手册
+
+🔹 06｜hindsightai/hindsight  +1.3k★
+具备持续学习能力的代理长期记忆项目
+
+🔹 07｜pingdotgg/t3code  +1.2k★
+从电脑或手机远程控制多种编码代理的工具
+
+🔹 08｜zed-industries/gpui  +1.1k★
+结合即时与保留模式的 Rust GPU 加速开源界面框架
+
+🔹 09｜PurpleDoubleD/locally-uncensored  +1.0k★
+整合聊天、图像视频生成与编码代理的本地 AI 桌面应用
+
+🔹 10｜BitterSecurity/Decepticon  +844★
+面向红队安全测试的自主黑客代理项目
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #AI编排 #AI代理 #工作流 #大模型推理 #跨设备 #网络安全

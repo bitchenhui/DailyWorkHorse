@@ -1,0 +1,37 @@
+成人内容客户端登顶，24小时涨1638星
+
+这份榜单按近24小时新增星标整理，前五里既有AI安全与推理项目，也有Rust工具和跨平台客户端，值得按技术方向挑一挑。
+
+🥇 01｜twobirdsfly/Hentai-Park  +1.6k★
+跨平台成人内容聚合客户端，覆盖图集、视频、音声、小说与游戏资源
+
+🥈 02｜BaaRai/ARTEX  +1.5k★
+可自托管且模型无关的 AI 自主渗透测试系统
+
+🥉 03｜magnitudedev/magnitude  +1.4k★
+将大模型推理分散到日常电脑多种硬件的开源引擎
+
+🔹 04｜cloudflare/security-audit-skill  +1.4k★
+面向编码代理的分阶段安全审计技能与结构化结果工具
+
+🔹 05｜Ray-lea/Argus  +1.4k★
+使用 Rust 与 GPUI Kit 构建的现代 Windows 任务管理器
+
+🔹 06｜mksglu/context-mode  +1.3k★
+通过沙箱与本地检索减少编码代理上下文占用的插件
+
+🔹 07｜DietrichGebert/ponytail  +1.1k★
+引导 AI 代理减少不必要代码编写的开发技能集
+
+🔹 08｜hindsightai/hindsight  +1.1k★
+具备持续学习能力的 AI 代理记忆系统
+
+🔹 09｜langbot-app/LangBot  +926★
+将工作流、智能体与知识库编排接入聊天平台的机器人框架
+
+🔹 10｜mattpocock/skills  +667★
+面向专业工程师的 AI 代理技能集合
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #TypeScript #Go #Rust #AI安全 #大模型推理 #Windows工具

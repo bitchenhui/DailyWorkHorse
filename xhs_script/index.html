@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GPT不是公司，Agent也不是模型 · 小红书·脚本成稿</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#eef0f3; color:#1a1d29;
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:10; padding:12px 18px;
+      background:rgba(255,255,255,.96); border-bottom:1px solid #dde0e6; }
+    .toolbar .row { display:flex; gap:10px; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; }
+    .brand { font-size:14px; font-weight:600; }
+    .brand a { color:#8b93a3; text-decoration:none; font-weight:500; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    button,.button { border:0; border-radius:7px; padding:9px 13px;
+      font:600 13px/1 sans-serif; cursor:pointer; text-decoration:none; }
+    .primary { color:#fff; background:#0f6f63; }
+    .secondary { color:#1a1d29; background:#eceef2; }
+    .ghost { color:#0f6f63; background:transparent; padding:6px 8px; }
+    .page { width:min(100%,700px); margin:22px auto 60px; padding:0 12px; }
+    .hint { margin:0 0 16px; color:#8b93a3; font-size:12px; line-height:1.8; }
+    .field-hint { margin:-2px 0 8px; color:#8b93a3; font-size:12px; line-height:1.6; }
+    .block { margin:0 0 22px; }
+    .block-head { display:flex; align-items:center; justify-content:space-between;
+      margin:0 0 10px; }
+    .block-head h2 { margin:0; font-size:13px; font-weight:600; color:#8b93a3;
+      letter-spacing:.04em; }
+    textarea { width:100%; padding:14px; border:1px solid #dde0e6; border-radius:10px;
+      background:#fff; font:400 13px/1.75 inherit; color:#1a1d29; resize:vertical; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+      gap:12px; }
+    .shot { position:relative; margin:0; background:#fff; border:1px solid #e2e5ea;
+      border-radius:10px; overflow:hidden; }
+    .shot img { display:block; width:100%; height:auto; }
+    .seq { position:absolute; top:8px; left:8px; min-width:22px; height:22px;
+      border-radius:11px; background:#1a1d29; color:#fff; font:600 12px/22px sans-serif;
+      text-align:center; }
+    .shot figcaption { display:flex; justify-content:flex-end;
+      padding:8px 10px; font-size:12px; color:#8b93a3; }
+    .shot a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    .clip { display:block; width:100%; max-height:74vh; border-radius:10px;
+      background:#000; }
+    .field-hint a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    #rich { background:#f5f6f8; border-radius:10px;
+      box-shadow:0 10px 30px rgba(26,29,41,.08); }
+    #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+      padding:10px 16px; border-radius:20px; background:#1a1d29; color:#fff;
+      font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; }
+    #toast.show { opacity:1; }
+    @media (max-width:620px) {
+      .actions { width:100%; }
+      button,.button { flex:1; text-align:center; white-space:nowrap; }
+      .page { margin-top:14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="row">
+      <div class="brand">小红书·脚本成稿 ·
+        <a href="../index.html">返回总览</a></div>
+      <nav class="actions" aria-label="发布操作"><a class="button secondary" href="https://creator.xiaohongshu.com/publish/publish" target="_blank" rel="noopener">打开小红书创作服务平台</a></nav>
+    </div>
+  </header>
+  <main class="page">
+    <p class="hint">共 14 张图卡，按序号顺序上传，第 1 张即封面。<br>备选标题：国内外七家AI厂商，一篇对上号 / Skill别乱装，新手先看这个仓库</p>
+    
+    <section class="block"><div class="block-head"><h2>标题</h2><button class="ghost" type="button" onclick="copyField('field0')">复制</button></div><p class="field-hint">小红书标题上限 20 字</p><textarea id="field0" rows="2" readonly>GPT不是公司，Agent也不是模型</textarea></section><section class="block"><div class="block-head"><h2>正文</h2><button class="ghost" type="button" onclick="copyField('field1')">复制</button></div><textarea id="field1" rows="14" readonly>七家厂商对上号，再按任务选 Agent、模型和 Skill
+
+DeepSeek、GLM、Kimi、MiniMax、GPT、Claude、Gemini，名字多不等于要全充值。先认公司、Agent、模型，再按任务和 Skill 上手。
+
+01｜先认七家的公司、入口、模型
+GPT、GLM、Claude 都不是公司名。先读品牌卡，再看选型。
+
+02｜国内四家，先试哪类任务
+强度改问擅长什么；这是官网定位，不是我的横评。
+- DeepSeek｜Harness 预览·可接 CC｜V4.1 Flash/Pro｜长程任务与编程
+- GLM｜zcode；也可接ClaudeCode｜GLM-5.4｜编程与Agent
+- Kimi｜Kimi Code CLI｜Kimi K3.1 Pro｜长程编程与知识工作
+- MiniMax｜MiniMax Code｜M4；H3-Image｜编程、图像和音视频
+
+03｜国外三家，差别在哪
+选 Agent 看入口，选模型看任务；不必把同公司当成同一层。
+- GPT（OpenAI）｜ChatGPT；Codex｜GPT-6.3 Astra｜通用任务与编程
+- Claude（Anthropic）｜Claude；ClaudeCode｜Opus/Sonnet｜编程与文档
+- Gemini（Google）｜Gemini；Antigravity｜Gemini 4｜多模态与Agent
+
+04｜国内选型的真实例子
+我只写用过的：GLM＋zcode、MiniMax 订阅和 CC Switch。
+- GLM＋zcode｜国产编程组合｜年付Pro；重置卡赠额度
+- MiniMax｜个人年度订阅｜通过CC Switch接入
+- Claude Code｜统一Agent入口｜多家key切着用
+- Codex Pro｜复杂编程任务｜因模型强度续200美元档
+
+05｜周报指令：改前vs改后
+别只说「帮我写周报」。右侧把读者、素材、格式和禁编数字一次说清。
+
+06｜Skill和MCP到底差在哪
+Skill 管怎么做，MCP 管连什么；两者都不是模型。
+- 每次重贴模板｜Skill｜存周报模板和检查规则
+- 资料在别的工具｜MCP｜授权读取项目记录
+- 既要资料又要格式｜一起用｜MCP取料，Skill成稿
+
+07｜Skill仓库，我先推荐官方这个
+anthropics/skills 是官方仓库（20.8 万星）；docx 是我的场景首推。
+- 写Word、做报告｜docx｜文档创建、编辑
+- 读PDF、填表｜pdf｜读取、合并、填表
+- 做PPT、Excel｜pptx / xlsx｜生成演示和表格
+- 固化自己的流程｜skill-creator｜做自己的SKILL.md
+
+08｜官方Skill，怎么装起来
+Claude Code 先加市场 /plugin marketplace add anthropics/skills，再装 document-skills。
+1. 加插件市场：anthropics/skills
+2. 装文档套件：document-skills
+3. 让它用 docx 整理你的一份真实文档
+4. 检查格式和内容；不对就改自己的指令
+5. 再参考 skill-creator 固化自己的流程
+
+09｜接一个能用的周报流程
+MCP 负责取记录，Skill 负责模板和检查；AI 只交草稿，你确认后再发。
+
+10｜文生图，别拿聊天模型硬选
+官网能力，非我实测。普通用户先看应用，批量接入再看API。
+- ChatGPT里出图修图｜OpenAI Images 2.5｜边聊边改图
+- Google生态出图｜Nano Banana｜图像生成与编辑
+- 国内图像／视频｜MiniMax H3系列｜图片、视频模型
+- API批量与精修｜Flare / Sunburst｜默认快；精细慢
+
+11｜充值前，拿同一道题验收
+别问谁最强，先问谁把你的任务做好。试用通过，再看额度和价格。
+- 周报：贴真实记录，检查有没有编数字
+- 编程：给一个真 bug，检查测试能否通过
+- 长文档：贴同份资料，检查引用有没有错
+- 做图：同一提示词，检查标题汉字和保真
+- 先盘已有订阅；免费跑通再补付费额度
+
+12｜最后记住：Agent和模型能拆开
+不是换模型就换整套工具。入口和模型可以分别选。
+
+💬 你最想先试哪家、做什么任务？留言场景，我帮你拆测试题。
+
+以上是我个人的实践和观点，有问题欢迎评论区指正。</textarea></section><section class="block"><div class="block-head"><h2>话题标签</h2><button class="ghost" type="button" onclick="copyField('field2')">复制</button></div><p class="field-hint">粘贴过去只是普通文字；想进话题页得在正文末尾逐个敲 # 再从下拉里选。</p><textarea id="field2" rows="2" readonly>#AI新手 #大模型 #DeepSeek #ClaudeCode #MCP #Skills #AI工具 #文生图</textarea></section>
+    <section class="block"><div class="block-head"><h2>图片素材</h2><button class="ghost" type="button" onclick="downloadAll()">全部下载</button></div><p class="field-hint">按角标顺序上传；手机端长按图片即可保存。</p><div class="gallery"><figure class="shot"><span class="seq">1</span><img src="card_01.png" alt="第 1 张图卡" loading="lazy"><figcaption><a download="card_01.png" href="card_01.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">2</span><img src="card_02.png" alt="第 2 张图卡" loading="lazy"><figcaption><a download="card_02.png" href="card_02.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">3</span><img src="card_03.png" alt="第 3 张图卡" loading="lazy"><figcaption><a download="card_03.png" href="card_03.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">4</span><img src="card_04.png" alt="第 4 张图卡" loading="lazy"><figcaption><a download="card_04.png" href="card_04.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">5</span><img src="card_05.png" alt="第 5 张图卡" loading="lazy"><figcaption><a download="card_05.png" href="card_05.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">6</span><img src="card_06.png" alt="第 6 张图卡" loading="lazy"><figcaption><a download="card_06.png" href="card_06.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">7</span><img src="card_07.png" alt="第 7 张图卡" loading="lazy"><figcaption><a download="card_07.png" href="card_07.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">8</span><img src="card_08.png" alt="第 8 张图卡" loading="lazy"><figcaption><a download="card_08.png" href="card_08.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">9</span><img src="card_09.png" alt="第 9 张图卡" loading="lazy"><figcaption><a download="card_09.png" href="card_09.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">10</span><img src="card_10.png" alt="第 10 张图卡" loading="lazy"><figcaption><a download="card_10.png" href="card_10.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">11</span><img src="card_11.png" alt="第 11 张图卡" loading="lazy"><figcaption><a download="card_11.png" href="card_11.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">12</span><img src="card_12.png" alt="第 12 张图卡" loading="lazy"><figcaption><a download="card_12.png" href="card_12.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">13</span><img src="card_13.png" alt="第 13 张图卡" loading="lazy"><figcaption><a download="card_13.png" href="card_13.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">14</span><img src="card_14.png" alt="第 14 张图卡" loading="lazy"><figcaption><a download="card_14.png" href="card_14.png">下载</a></figcaption></figure></div><script>const ASSETS = ["card_01.png", "card_02.png", "card_03.png", "card_04.png", "card_05.png", "card_06.png", "card_07.png", "card_08.png", "card_09.png", "card_10.png", "card_11.png", "card_12.png", "card_13.png", "card_14.png"];</script></section>
+    
+  <!-- archive-links --><p class="archive-links field-hint">往期　<a href="archive/2026-12-05-agent/index.html">2026-12-05 · 多 agent，关键是调度层</a></p><!-- /archive-links --></main>
+  <div id="toast" role="status" aria-live="polite">已复制</div>
+  <script>
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    async function copyRich() {
+      const article = document.getElementById("rich");
+      const wrapped = `<!DOCTYPE html><html><body>${article.innerHTML}</body></html>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([wrapped], {type:"text/html;charset=utf-8"}),
+            "text/plain": new Blob([article.innerText], {type:"text/plain;charset=utf-8"})
+          })]);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(article);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          document.execCommand("copy");
+          selection.removeAllRanges();
+        }
+        toast("已复制，可粘贴到公众号编辑器");
+      } catch (error) {
+        toast("复制失败，请手动选择正文");
+      }
+    }
+    async function copyField(id) {
+      const area = document.getElementById(id);
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch (error) {
+        area.removeAttribute("readonly");
+        area.select();
+        document.execCommand("copy");
+        area.setAttribute("readonly", "readonly");
+      }
+      toast("已复制");
+    }
+    function downloadAll() {
+      if (typeof ASSETS === "undefined") return;
+      ASSETS.forEach((name, index) => setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = name;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }, index * 350));
+      toast("开始逐张下载，手机端也可长按图片保存");
+    }
+  </script>
+</body>
+</html>
