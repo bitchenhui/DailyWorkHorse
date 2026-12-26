@@ -1,0 +1,37 @@
+榜首用代码生成电影级短片
+
+今天的 GitHub 榜单很“智能体”：前三名都在做 AI 代理或辅助工具，还出现了本地优先会议笔记。想找开发技能包，还是创意生成项目？🌟
+
+🥇 01｜Leonxlnx/cinetic  +1.3k★
+通过代码生成电影级启动短片与动态设计的代理工具
+
+🥈 02｜mattpocock/skills  +1.2k★
+面向工程师的代理技能集合，收录于作者的智能体目录
+
+🥉 03｜fastrepl/anarlog  +595★
+用于私密会议记录的开源本地优先 AI 笔记应用
+
+🔹 04｜obra/superpowers  +511★
+面向软件开发代理的技能框架与可执行方法体系
+
+🔹 05｜google-gemini/gemini-skills  +464★
+面向 Gemini API、SDK 及模型交互的代理技能资源
+
+🔹 06｜Leonxlnx/taste-skill  +386★
+为编码代理补充艺术指导与浏览器视觉校验能力
+
+🔹 07｜commaai/openpilot  +382★
+支持数百款汽车驾驶辅助系统升级的开源机器人平台
+
+🔹 08｜openai/plugins  +355★
+用于扩展 OpenAI 模型能力与交互方式的插件项目
+
+🔹 09｜google/GNM  +351★
+由参数化人体模型与感知技术栈组成的开放生态
+
+🔹 10｜anomalyco/opencode  +345★
+使用 Rust 构建的开源编码代理项目
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #AI智能体 #代理技能 #TypeScript #Rust #Shell #本地优先应用 #创意生成工具

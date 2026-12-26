@@ -1,0 +1,37 @@
+cinetic 用编码代理生成电影短片
+
+这期近 24 小时星标榜里，编码代理、人体建模和自托管应用都很活跃。前五项目覆盖动态短片生成、感知研究、照片管理与语音克隆，值得按方向看看。
+
+🥇 01｜Leonxlnx/cinetic  +1.4k★
+通过编码代理生成电影级启动短片与动态设计
+
+🥈 02｜google/GNM  +1.2k★
+面向人体建模与感知研究的参数化模型生态
+
+🥉 03｜mattpocock/skills  +940★
+从个人代理目录整理而来的实用工程技能集
+
+🔹 04｜immich-app/immich  +682★
+高性能自托管照片与视频管理系统
+
+🔹 05｜debpalash/VoiceStudio  +659★
+支持多语言本地语音克隆与内容创作平台
+
+🔹 06｜HKUDS/Vibe-Trading  +659★
+面向个人交易研究场景的智能代理项目
+
+🔹 07｜0x4m4/hexstrike-ai  +636★
+让智能代理调用百余种网络安全工具的 MCP 服务
+
+🔹 08｜affaan-m/ECC  +630★
+面向多种编程代理的技能与运行优化框架
+
+🔹 09｜sickn33/agentic-awesome-skills  +613★
+覆盖主流编程代理的超大规模可复用技能库
+
+🔹 10｜google-gemini/gemini-skills  +564★
+面向 Gemini 应用与代理交互的官方技能集合
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #开源项目 #TypeScript #Python #AI编程代理 #人体建模 #自托管 #语音克隆

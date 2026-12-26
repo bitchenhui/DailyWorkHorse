@@ -1,0 +1,37 @@
+Orca登顶，多智能体平台涨破3000星
+
+这份 GitHub 日榜聚焦 AI 智能体与大模型工具：多智能体、本地部署、工作区架构和持续记忆都进了前五，值得按需求挑一个看看。
+
+🥇 01｜stablyai/orca  +3.1k★
+Orca 是一个跨桌面、移动端与远程环境运行多智能体机器人的平台
+
+🥈 02｜Niko1221/Strata  +1.8k★
+Strata 是面向消费级硬件的一键式大模型本地部署与推理工具
+
+🥉 03｜RinDig/icm-architect  +1.7k★
+icm-architect 是将想法或现有目录组织为智能体工作区的架构技能
+
+🔹 04｜hindsightai/hindsight  +1.6k★
+Hindsight 是用于让智能体从使用过程中持续学习的记忆系统
+
+🔹 05｜magnitudedev/magnitude  +1.4k★
+Magnitude 是将大模型推理分布到 GPU、内存和固态硬盘的开源引擎
+
+🔹 06｜affaan-m/ECC  +1.2k★
+ECC 是面向主流 AI 编码工具的智能体运行性能优化系统
+
+🔹 07｜thesysdev/openui  +1.2k★
+OpenUI 是面向生成式界面的开放标准与开发框架
+
+🔹 08｜tt-a1i/archify  +1.1k★
+Archify 可将想法、计划或代码库转换为交互图示与单页说明
+
+🔹 09｜mattpocock/skills  +937★
+mattpocock/skills 是源自作者智能体目录的工程实践技能集合
+
+🔹 10｜flectar/mail  +825★
+Flectar Mail 是一款强调原生性能与低内存占用的邮件客户端
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #AI智能体 #大模型 #本地部署 #多智能体 #Python #TypeScript

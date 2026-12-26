@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>手机里的 Agent，能替你接管电脑吗？ · 小红书·主题成稿</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#eef0f3; color:#1a1d29;
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:10; padding:12px 18px;
+      background:rgba(255,255,255,.96); border-bottom:1px solid #dde0e6; }
+    .toolbar .row { display:flex; gap:10px; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; }
+    .brand { font-size:14px; font-weight:600; }
+    .brand a { color:#8b93a3; text-decoration:none; font-weight:500; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    button,.button { border:0; border-radius:7px; padding:9px 13px;
+      font:600 13px/1 sans-serif; cursor:pointer; text-decoration:none; }
+    .primary { color:#fff; background:#0f6f63; }
+    .secondary { color:#1a1d29; background:#eceef2; }
+    .ghost { color:#0f6f63; background:transparent; padding:6px 8px; }
+    .page { width:min(100%,700px); margin:22px auto 60px; padding:0 12px; }
+    .hint { margin:0 0 16px; color:#8b93a3; font-size:12px; line-height:1.8; }
+    .field-hint { margin:-2px 0 8px; color:#8b93a3; font-size:12px; line-height:1.6; }
+    .block { margin:0 0 22px; }
+    .block-head { display:flex; align-items:center; justify-content:space-between;
+      margin:0 0 10px; }
+    .block-head h2 { margin:0; font-size:13px; font-weight:600; color:#8b93a3;
+      letter-spacing:.04em; }
+    textarea { width:100%; padding:14px; border:1px solid #dde0e6; border-radius:10px;
+      background:#fff; font:400 13px/1.75 inherit; color:#1a1d29; resize:vertical; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+      gap:12px; }
+    .shot { position:relative; margin:0; background:#fff; border:1px solid #e2e5ea;
+      border-radius:10px; overflow:hidden; }
+    .shot img { display:block; width:100%; height:auto; }
+    .seq { position:absolute; top:8px; left:8px; min-width:22px; height:22px;
+      border-radius:11px; background:#1a1d29; color:#fff; font:600 12px/22px sans-serif;
+      text-align:center; }
+    .shot figcaption { display:flex; justify-content:flex-end;
+      padding:8px 10px; font-size:12px; color:#8b93a3; }
+    .shot a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    .clip { display:block; width:100%; max-height:74vh; border-radius:10px;
+      background:#000; }
+    .field-hint a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    #rich { background:#f5f6f8; border-radius:10px;
+      box-shadow:0 10px 30px rgba(26,29,41,.08); }
+    #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+      padding:10px 16px; border-radius:20px; background:#1a1d29; color:#fff;
+      font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; }
+    #toast.show { opacity:1; }
+    @media (max-width:620px) {
+      .actions { width:100%; }
+      button,.button { flex:1; text-align:center; white-space:nowrap; }
+      .page { margin-top:14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="row">
+      <div class="brand">小红书·主题成稿 ·
+        <a href="../index.html">返回总览</a></div>
+      <nav class="actions" aria-label="发布操作"><a class="button secondary" href="https://creator.xiaohongshu.com/publish/publish" target="_blank" rel="noopener">打开小红书创作服务平台</a></nav>
+    </div>
+  </header>
+  <main class="page">
+    <p class="hint">共 7 张图卡，按序号顺序上传，第 1 张即封面。<br>备选标题：把编程 Agent 装进口袋的三个用法 / 远程跑 Agent，先别急着让它改代码</p>
+    
+    <section class="block"><div class="block-head"><h2>标题</h2><button class="ghost" type="button" onclick="copyField('field0')">复制</button></div><p class="field-hint">小红书标题上限 20 字</p><textarea id="field0" rows="2" readonly>手机里的 Agent，能替你接管电脑吗？</textarea></section><section class="block"><div class="block-head"><h2>正文</h2><button class="ghost" type="button" onclick="copyField('field1')">复制</button></div><textarea id="field1" rows="14" readonly>最近看到一个有意思的工具：把 Claude Code、Codex 这类 Agent 装进口袋，手机上发任务，电脑上自动执行。听起来很方便，但真能做什么，哪些事又不该交给它？
+
+把 AI Agent 装进手机后，普通人能远程操控电脑做什么？
+
+01｜先看清它怎么工作
+这类工具的核心，不是让手机突然变成更强的电脑，而是把手机变成远程控制端：你在手机上描述任务，Agent 连接电脑或远程运行环境，再执行命令、读写文件或调用工具。方便归方便，关键还得看权限和运行环境。
+
+02｜最有价值的不是写代码
+如果你的电脑已经装好 Claude Code、Codex 等工具，手机端更适合处理那些“人在外面、任务不复杂”的事，比如让它查资料、整理文件、跑一段脚本。前提是任务目标说清楚，过程能检查。
+
+03｜远程执行要有边界
+别一上来就让 Agent 自动改项目、删文件或操作重要账号。远程环境再方便，权限也不会因为隔着手机就自动变安全。我的习惯是：先给只读或测试环境，再看执行记录，确认没问题后扩大范围。
+
+04｜真正难的是说清任务
+Agent 的表现往往不只取决于模型，也取决于你有没有把目标、限制和验收标准讲明白。与其一句“帮我搞定”，不如写成“只处理这个目录，先列清单，不改原文件，完成后给出差异”。
+
+05｜先拿低风险任务试
+第一次使用，我会挑一个可随时撤销的小任务：批量重命名、生成目录说明、整理测试日志。跑通一次后，你才知道账号连接、权限配置和响应速度是否合适，而不是被演示视频带着走。
+
+💬 如果电脑里已经装好 Agent，你最想先交给它哪件小事？</textarea></section><section class="block"><div class="block-head"><h2>话题标签</h2><button class="ghost" type="button" onclick="copyField('field2')">复制</button></div><p class="field-hint">粘贴过去只是普通文字；想进话题页得在正文末尾逐个敲 # 再从下拉里选。</p><textarea id="field2" rows="2" readonly>#AIAgent #手机远程控制 #ClaudeCode #Codex #效率工具 #人工智能 #职场效率 #程序员日常</textarea></section>
+    <section class="block"><div class="block-head"><h2>图片素材</h2><button class="ghost" type="button" onclick="downloadAll()">全部下载</button></div><p class="field-hint">按角标顺序上传；手机端长按图片即可保存。</p><div class="gallery"><figure class="shot"><span class="seq">1</span><img src="card_01.png" alt="第 1 张图卡" loading="lazy"><figcaption><a download="card_01.png" href="card_01.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">2</span><img src="card_02.png" alt="第 2 张图卡" loading="lazy"><figcaption><a download="card_02.png" href="card_02.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">3</span><img src="card_03.png" alt="第 3 张图卡" loading="lazy"><figcaption><a download="card_03.png" href="card_03.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">4</span><img src="card_04.png" alt="第 4 张图卡" loading="lazy"><figcaption><a download="card_04.png" href="card_04.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">5</span><img src="card_05.png" alt="第 5 张图卡" loading="lazy"><figcaption><a download="card_05.png" href="card_05.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">6</span><img src="card_06.png" alt="第 6 张图卡" loading="lazy"><figcaption><a download="card_06.png" href="card_06.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">7</span><img src="card_07.png" alt="第 7 张图卡" loading="lazy"><figcaption><a download="card_07.png" href="card_07.png">下载</a></figcaption></figure></div><script>const ASSETS = ["card_01.png", "card_02.png", "card_03.png", "card_04.png", "card_05.png", "card_06.png", "card_07.png"];</script></section>
+    
+  <!-- archive-links --><p class="archive-links field-hint">往期　<a href="archive/2026-12-25-ai/index.html">2026-12-25 · 一个任务，让几位 AI 助手接力完成</a>　·　<a href="archive/2026-12-24-agent/index.html">2026-12-24 · 我把日常开发交给 Agent 后</a>　·　<a href="archive/2026-12-23-ai-agent/index.html">2026-12-23 · 多个 AI Agent 接力干活</a>　·　<a href="archive/2026-12-22-ai-agent/index.html">2026-12-22 · AI Agent 真正能做什么</a>　·　<a href="archive/2026-12-22-ai/index.html">2026-12-22 · 我把群里的待办做成了 AI 工作台</a>　·　<a href="archive/2026-12-21-agent/index.html">2026-12-21 · 别急着把代码全交给 agent</a>　·　<a href="archive/2026-12-20-ai/index.html">2026-12-20 · 别只让 AI 写代码</a>　·　<a href="archive/2026-12-19-agent/index.html">2026-12-19 · 别急着上 Agent</a>　·　<a href="archive/2026-12-18-agent/index.html">2026-12-18 · 我把算法工作拆给 Agent 后</a>　·　<a href="archive/2026-12-17-agent/index.html">2026-12-17 · Agent 项目火起来后，先别急着搬工作</a>　·　<a href="archive/2026-12-16-ai/index.html">2026-12-16 · AI 视频编辑器火了一夜，先别急着学剪片</a>　·　<a href="archive/2026-12-15-agent/index.html">2026-12-15 · 编程 Agent 读太多上下文</a>　·　<a href="archive/2026-12-14-3/index.html">2026-12-14 · 我把剪视频变成写代码后，先试这3步</a>　·　<a href="archive/2026-12-13-agent/index.html">2026-12-13 · 让 agent 少写代码的一个小工具</a>　·　<a href="archive/2026-12-12-ai-agent/index.html">2026-12-12 · AI Agent 进聊天工具后</a>　·　<a href="archive/2026-12-11-agent/index.html">2026-12-11 · 别急着让 Agent 写代码</a>　·　<a href="archive/2026-12-10-ai/index.html">2026-12-10 · 我把一天的算法工作拆给了 AI</a>　·　<a href="archive/2026-12-09-ai/index.html">2026-12-09 · 别急着给 AI 投喂代码，先设计好工作区</a>　·　<a href="archive/2026-12-08-b67899bf/index.html">2026-12-08 · 大模型开始装进普通电脑了</a>　·　<a href="archive/2026-12-07-agent/index.html">2026-12-07 · Agent 能整理项目，但别让它直接动手</a>　·　<a href="archive/2026-12-06-design-md/index.html">2026-12-06 · 一份 DESIGN.md</a></p><!-- /archive-links --></main>
+  <div id="toast" role="status" aria-live="polite">已复制</div>
+  <script>
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    async function copyRich() {
+      const article = document.getElementById("rich");
+      const wrapped = `<!DOCTYPE html><html><body>${article.innerHTML}</body></html>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([wrapped], {type:"text/html;charset=utf-8"}),
+            "text/plain": new Blob([article.innerText], {type:"text/plain;charset=utf-8"})
+          })]);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(article);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          document.execCommand("copy");
+          selection.removeAllRanges();
+        }
+        toast("已复制，可粘贴到公众号编辑器");
+      } catch (error) {
+        toast("复制失败，请手动选择正文");
+      }
+    }
+    async function copyField(id) {
+      const area = document.getElementById(id);
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch (error) {
+        area.removeAttribute("readonly");
+        area.select();
+        document.execCommand("copy");
+        area.setAttribute("readonly", "readonly");
+      }
+      toast("已复制");
+    }
+    function downloadAll() {
+      if (typeof ASSETS === "undefined") return;
+      ASSETS.forEach((name, index) => setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = name;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }, index * 350));
+      toast("开始逐张下载，手机端也可长按图片保存");
+    }
+  </script>
+</body>
+</html>

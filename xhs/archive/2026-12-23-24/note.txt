@@ -1,0 +1,37 @@
+近24小时星标榜：机器人集群领跑
+
+这份榜单按近 24 小时新增星标排序，前五名集中在 AI 代理、机器人调度与视觉生成，还能看到一款 Rust 写的 Windows 任务管理器。
+
+🥇 01｜stablyai/orca  +3.0k★
+跨桌面、移动端与远程环境调度自有订阅机器人集群
+
+🥈 02｜NVIDIA/NOCA  +2.5k★
+面向隔离机器桌面、浏览器和终端的计算机操作代理
+
+🥉 03｜google/GNM  +2.3k★
+以参数化人体模型与感知技术栈为核心的开放生态
+
+🔹 04｜Leonxlnx/cinetic  +1.9k★
+通过代码生成电影级启动短片与动态视觉设计
+
+🔹 05｜Ray-lea/Argus  +1.9k★
+使用 Rust 与 GPUI 构建的现代化 Windows 任务管理器
+
+🔹 06｜ruvnet/RuView  +1.4k★
+利用普通 WiFi 信号实现空间感知、生命体征与存在检测
+
+🔹 07｜debpalash/VoiceStudio  +1.4k★
+支持声音克隆、配音、听写与有声书制作的全本地语音平台
+
+🔹 08｜openhackai/OpenHack  +1.1k★
+用于组织渗透测试流程的开源安全测试平台
+
+🔹 09｜BaaRai/ARTEX  +1.1k★
+可自托管且模型无关的自主渗透测试与证据验证系统
+
+🔹 10｜NVIDIA/garak  +1.0k★
+用于扫描大语言模型安全漏洞的自动化检测工具
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #开源项目 #AI代理 #机器人调度 #TypeScript #Python #Rust #Windows工具

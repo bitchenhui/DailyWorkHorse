@@ -1,0 +1,37 @@
+NVIDIA NOCA登顶
+
+这份 GitHub 每日榜单聚焦近 24 小时新增星标，AI 代理、动态设计与语音工具最突出，Python 和 TypeScript 项目占据前五。
+
+🥇 01｜NVIDIA/NOCA  +3.3k★
+NVIDIA 推出的隔离环境计算机操作代理及命令行工具
+
+🥈 02｜Leonxlnx/cinetic  +1.9k★
+由编码代理主导代码化电影片头与动态设计生成
+
+🥉 03｜google/GNM  +1.8k★
+谷歌开源的参数化人体模型与感知技术生态
+
+🔹 04｜debpalash/VoiceStudio  +1.6k★
+支持多语言本地语音克隆、配音与转写的开源平台
+
+🔹 05｜openhackai/OpenHack  +1.1k★
+用于开展渗透测试的开源安全测试平台
+
+🔹 06｜google-research/harness2  +941★
+谷歌研究团队使用 Python 开发的开源项目
+
+🔹 07｜p-e-w/heretic  +894★
+无需训练即可调整语言模型输出行为与倾向
+
+🔹 08｜mattpocock/skills  +857★
+面向工程师代理环境整理的可复用技能集合
+
+🔹 09｜fastrepl/anarlog  +793★
+面向私密会议记录的开源本地优先 AI 会议笔记
+
+🔹 10｜immich-app/immich  +758★
+高性能可自托管的照片与视频管理解决方案
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #人工智能 #Python #TypeScript #AI代理 #语音克隆 #网络安全

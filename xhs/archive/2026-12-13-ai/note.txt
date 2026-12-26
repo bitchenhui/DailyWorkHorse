@@ -1,0 +1,37 @@
+AI 视频编辑器登上榜首
+
+这是 GitHub 近 24 小时新增星标榜。本期前五里有两个 TypeScript 项目，AI 视频编辑、Windows 任务管理和自主渗透测试都很显眼，值得重点看看。
+
+🥇 01｜heygen-com/hyperframes  +2.1k★
+开源 AI 视频编辑器，支持代码与图形界面制作视频
+
+🥈 02｜twobirdsfly/Hentai-Park  +1.7k★
+跨平台成人内容聚合客户端，统一管理多类资源
+
+🥉 03｜Ray-lea/Argus  +1.5k★
+基于 Rust 与 GPUI 构建的现代 Windows 任务管理器
+
+🔹 04｜DietrichGebert/ponytail  +1.3k★
+通过减少不必要编码，让 AI 智能体更审慎地工作
+
+🔹 05｜BaaRai/ARTEX  +1.2k★
+可自托管且模型无关的 AI 自主渗透测试系统
+
+🔹 06｜hindsightai/hindsight  +1.2k★
+具备持续学习能力的 AI 智能体记忆系统
+
+🔹 07｜mksglu/context-mode  +1.1k★
+本地智能体插件，减少工具输出占用上下文
+
+🔹 08｜tt-a1i/archify  +945★
+将创意、计划与代码库转换为交互式图示的智能体技能
+
+🔹 09｜cloudflare/security-audit-skill  +835★
+面向编码智能体的多阶段安全审计技能
+
+🔹 10｜langbot-app/LangBot  +813★
+可嵌入多种聊天平台的 AI 智能体与工作流平台
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #TypeScript #Rust #AI视频编辑 #Windows工具 #网络安全 #渗透测试

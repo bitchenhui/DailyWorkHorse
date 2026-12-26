@@ -1,0 +1,37 @@
+榜首智能体项目，24小时涨2729星
+
+这是近 24 小时 GitHub 星标增量榜前五。智能体工程工具占据大半席位，TypeScript 也有两个项目上榜，挺适合开发者快速找方向。
+
+🥇 01｜stablyai/orca  +2.7k★
+让用户复用自有订阅，在多端运行一组智能体任务
+
+🥈 02｜mattpocock/skills  +1.2k★
+汇集面向软件工程实践的智能体技能与配置
+
+🥉 03｜shanraisshan/claude-code-best-practice  +1.2k★
+整理从氛围式编程转向智能体工程的实践方法
+
+🔹 04｜morluto/rea  +1.2k★
+从应用行为到原生二进制逆向分析与重构工具
+
+🔹 05｜openai/plugins  +1.1k★
+OpenAI 插件生态相关代码与扩展资源集合
+
+🔹 06｜commaai/openpilot  +719★
+面向三百余款汽车的开放驾驶辅助操作系统
+
+🔹 07｜google-gemini/gemini-skills  +718★
+面向 Gemini API、SDK 与模型交互的技能资源
+
+🔹 08｜obra/superpowers  +712★
+结合智能体技能框架与软件开发方法的实践体系
+
+🔹 09｜Leonxlnx/cinetic  +677★
+由编码智能体导演代码生成电影式发布短片
+
+🔹 10｜0x4m4/hexstrike-ai  +654★
+为智能体提供百余项安全工具的 MCP 自动化服务
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #开源项目 #智能体 #软件工程 #TypeScript #JavaScript #Shell #逆向分析
