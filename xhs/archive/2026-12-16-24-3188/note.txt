@@ -1,0 +1,37 @@
+24小时新增3188星，视频编辑器登顶
+
+这期看的是近24小时新增星标榜。AI视频与网络安全工具占据前四，Rust 重写的 Minecraft 26.3 也挤进前五 👀
+
+🥇 01｜heygen-com/hyperframes  +3.2k★
+用 HTML 驱动渲染与 AI 协作的开源视频编辑器
+
+🥈 02｜twobirdsfly/Hentai-Park  +2.7k★
+聚合多种成人内容并提供搜索播放与订阅的跨平台客户端
+
+🥉 03｜BitterSecurity/Decepticon  +1.7k★
+面向红队测试的自主 AI 网络安全代理
+
+🔹 04｜BaaRai/ARTEX  +1.3k★
+支持自托管且强调证据留存的 AI 渗透测试系统
+
+🔹 05｜horizon-rust/horizon  +1.2k★
+使用 Rust 重写 Minecraft 26.3 的开源游戏项目
+
+🔹 06｜mksglu/context-mode  +970★
+通过沙箱与全文检索压缩编码代理上下文占用
+
+🔹 07｜mattpocock/skills  +904★
+面向实际工程任务的 AI 代理技能集合
+
+🔹 08｜debpalash/VoiceStudio  +826★
+支持本地语音克隆、配音与转写的开源语音工作台
+
+🔹 09｜cursor/plugins  +780★
+Cursor 插件规范与官方插件的开源合集
+
+🔹 10｜Alishahryar1/free-claude-code  +761★
+跨终端与浏览器的多代理免费额度接入工具
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub趋势 #开源项目 #TypeScript #Python #Go #Rust #AI安全 #游戏开发

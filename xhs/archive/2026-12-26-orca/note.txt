@@ -1,0 +1,37 @@
+Orca领跑，多端编程智能体冲上榜首
+
+这份 GitHub 日榜聚焦近 24 小时新增星标。Orca、dsh-Go 都在做智能体多端控制，UI/UX 设计与网站转 API 也很有讨论度。
+
+🥇 01｜stablyai/orca  +2.8k★
+在桌面、移动端及远程运行时管理多款订阅制编程智能体
+
+🥈 02｜ccch1mneyyy/dsh-Go  +2.4k★
+将 DeepSeek 等多种智能体装进口袋并远程操控电脑
+
+🥉 03｜nextlevelbuilder/ui-ux-pro-max-skill  +2.0k★
+为多平台专业界面设计提供可复用的 AI 设计智能
+
+🔹 04｜RxinnotRstar/Rxinns-video-museum  +1.5k★
+收集并展示具有特殊内容的视频资源
+
+🔹 05｜kalil0321/reverse-api-engineer  +1.5k★
+将任意网站逆向转换为类型化 API 客户端
+
+🔹 06｜pingdotgg/t3code  +1.3k★
+从电脑或手机远程控制 Claude Code、Codex 等工具
+
+🔹 07｜future-agi/future-agi  +1.2k★
+评估、观测并持续改进大模型与智能体应用
+
+🔹 08｜affaan-m/ECC  +910★
+围绕技能、记忆、安全与研究优化智能体运行效能
+
+🔹 09｜google-gemini/demolab  +870★
+汇集用于构建和复现 Gemini 模型演示的技能与脚本
+
+🔹 10｜mattpocock/skills  +622★
+汇集面向真实工程工作的智能体技能集合
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #编程智能体 #TypeScript #Python #Dart #AI设计 #API工具

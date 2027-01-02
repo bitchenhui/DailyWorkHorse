@@ -1,0 +1,37 @@
+自主黑客代理登顶，日增2615星
+
+这期 GitHub 日榜很“硬核”：自主安全代理、代码视频工具和智能体技能库集中上榜，前五项目近 24 小时都新增超千星，值得开发者快速扫一眼。
+
+🥇 01｜BitterSecurity/Decepticon  +2.6k★
+面向红队安全测试的自主黑客智能代理
+
+🥈 02｜heygen-com/hyperframes  +2.1k★
+通过代码驱动视频剪辑与生成的开源编辑器
+
+🥉 03｜twobirdsfly/Hentai-Park  +1.9k★
+聚合多种成人内容并支持离线使用的跨平台客户端
+
+🔹 04｜mattpocock/skills  +1.3k★
+汇集真实工程师智能代理技能的开源资源库
+
+🔹 05｜BaaRai/ARTEX  +1.3k★
+可自托管且模型无关的自主渗透测试系统
+
+🔹 06｜horizon-rust/horizon  +1.0k★
+使用 Rust 重写 Minecraft 26.3 的开源项目
+
+🔹 07｜obra/superpowers  +849★
+结合智能代理技能与软件开发方法的框架
+
+🔹 08｜danieldaeschle/rusty-teams  +830★
+使用 Rust 编写的高性能原生 Teams 聊天客户端
+
+🔹 09｜mksglu/context-mode  +794★
+通过本地沙箱压缩编码代理工具输出的插件
+
+🔹 10｜openai/plugins  +621★
+OpenAI 插件生态的 JavaScript 开源项目
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #GitHub趋势 #Python #TypeScript #Go #智能体 #安全测试 #视频生成

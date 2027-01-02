@@ -1,0 +1,37 @@
+Rust 显卡解锁工具登顶 ⭐
+
+这是近 24 小时 GitHub 星标增长前五项目，聚焦显卡解锁、智能代理、网页抓取与 AI 内容生成。榜首一天新增 1564 星，值得重点关注。
+
+🥇 01｜physicsdolphin/nv-uefi-unlocker  +1.6k★
+用 Rust 开发的 UEFI 预驱动英伟达显卡解锁工具
+
+🥈 02｜mattpocock/skills  +1.1k★
+面向真实工程工作的智能代理技能集合
+
+🥉 03｜shinyobjectz/raea  +1.0k★
+以自然语言生成本地渲染视频与交互内容的引擎
+
+🔹 04｜firecrawl/firecrawl  +909★
+为智能代理提供网页抓取与知识接入基础设施
+
+🔹 05｜0x0funky/agent-sprite-forge  +884★
+用 AI 生成像素角色、动画与地图等二维游戏资产
+
+🔹 06｜BaaRai/ARTEX  +869★
+支持证据复现与隔离验证的自主渗透测试平台
+
+🔹 07｜soxoj/maigret  +684★
+跨网站按用户名汇集公开信息的人员档案工具
+
+🔹 08｜opendatalab/MinerU  +614★
+将复杂文档转换为适合智能代理使用的结构化数据
+
+🔹 09｜heygen-com/hyperframes  +529★
+通过编写 HTML 驱动 AI 视频编辑与 MP4 渲染
+
+🔹 10｜cursor/plugins  +497★
+Cursor 插件规范及官方插件实现集合
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #Rust #TypeScript #Python #智能代理 #AI视频生成 #网页抓取 #游戏资产

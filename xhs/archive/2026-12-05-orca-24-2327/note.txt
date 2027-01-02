@@ -1,0 +1,37 @@
+Orca领跑，24小时涨2327星
+
+本期 GitHub 日榜前五几乎都被智能体相关项目占据，Orcha 以 2327 个新增星标领跑，技能框架与开发优化工具也颇受关注。📈
+
+🥇 01｜stablyai/orca  +2.3k★
+基于自有订阅管理并远程运行多机器人集群
+
+🥈 02｜obra/superpowers  +773★
+面向智能体协作的技能框架与软件开发方法论
+
+🥉 03｜affaan-m/ECC  +729★
+面向主流编码代理的综合性能优化工具系统
+
+🔹 04｜mattpocock/skills  +694★
+源自个人代理目录的实用工程技能集合
+
+🔹 05｜nextlevelbuilder/ui-ux-pro-max-skill  +611★
+为跨平台界面构建提供设计智能的代理技能
+
+🔹 06｜dmtrKovalenko/fframes  +481★
+以编程方式构建高速视频渲染流程的框架
+
+🔹 07｜tt-a1i/archify  +452★
+将创意、规划与代码库转为交互图解和简报
+
+🔹 08｜andrewyng/openworker  +297★
+名称指向可开放运行的工作型智能体项目
+
+🔹 09｜ethanplusai/sellbird  +291★
+基于现有大模型订阅执行获客外联全流程
+
+🔹 10｜cursor/plugins  +279★
+Cursor 插件规范与官方插件实现集合
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #AI智能体 #TypeScript #JavaScript #Python #Shell #软件开发

@@ -1,0 +1,79 @@
+GPT不是公司，Agent也不是模型
+
+七家厂商对上号，再按任务选 Agent、模型和 Skill
+
+DeepSeek、GLM、Kimi、MiniMax、GPT、Claude、Gemini，名字多不等于要全充值。先认公司、Agent、模型，再按任务和 Skill 上手。
+
+01｜先认七家的公司、入口、模型
+GPT、GLM、Claude 都不是公司名。先读品牌卡，再看选型。
+
+02｜国内四家，先试哪类任务
+强度改问擅长什么；这是官网定位，不是我的横评。
+- DeepSeek｜Harness 预览·可接 CC｜V4.1 Flash/Pro｜长程任务与编程
+- GLM｜zcode；也可接ClaudeCode｜GLM-5.4｜编程与Agent
+- Kimi｜Kimi Code CLI｜Kimi K3.1 Pro｜长程编程与知识工作
+- MiniMax｜MiniMax Code｜M4；H3-Image｜编程、图像和音视频
+
+03｜国外三家，差别在哪
+选 Agent 看入口，选模型看任务；不必把同公司当成同一层。
+- GPT（OpenAI）｜ChatGPT；Codex｜GPT-6.3 Astra｜通用任务与编程
+- Claude（Anthropic）｜Claude；ClaudeCode｜Opus/Sonnet｜编程与文档
+- Gemini（Google）｜Gemini；Antigravity｜Gemini 4｜多模态与Agent
+
+04｜国内选型的真实例子
+我只写用过的：GLM＋zcode、MiniMax 订阅和 CC Switch。
+- GLM＋zcode｜国产编程组合｜年付Pro；重置卡赠额度
+- MiniMax｜个人年度订阅｜通过CC Switch接入
+- Claude Code｜统一Agent入口｜多家key切着用
+- Codex Pro｜复杂编程任务｜因模型强度续200美元档
+
+05｜周报指令：改前vs改后
+别只说「帮我写周报」。右侧把读者、素材、格式和禁编数字一次说清。
+
+06｜Skill和MCP到底差在哪
+Skill 管怎么做，MCP 管连什么；两者都不是模型。
+- 每次重贴模板｜Skill｜存周报模板和检查规则
+- 资料在别的工具｜MCP｜授权读取项目记录
+- 既要资料又要格式｜一起用｜MCP取料，Skill成稿
+
+07｜Skill仓库，我先推荐官方这个
+anthropics/skills 是官方仓库（20.8 万星）；docx 是我的场景首推。
+- 写Word、做报告｜docx｜文档创建、编辑
+- 读PDF、填表｜pdf｜读取、合并、填表
+- 做PPT、Excel｜pptx / xlsx｜生成演示和表格
+- 固化自己的流程｜skill-creator｜做自己的SKILL.md
+
+08｜官方Skill，怎么装起来
+Claude Code 先加市场 /plugin marketplace add anthropics/skills，再装 document-skills。
+1. 加插件市场：anthropics/skills
+2. 装文档套件：document-skills
+3. 让它用 docx 整理你的一份真实文档
+4. 检查格式和内容；不对就改自己的指令
+5. 再参考 skill-creator 固化自己的流程
+
+09｜接一个能用的周报流程
+MCP 负责取记录，Skill 负责模板和检查；AI 只交草稿，你确认后再发。
+
+10｜文生图，别拿聊天模型硬选
+官网能力，非我实测。普通用户先看应用，批量接入再看API。
+- ChatGPT里出图修图｜OpenAI Images 2.5｜边聊边改图
+- Google生态出图｜Nano Banana｜图像生成与编辑
+- 国内图像／视频｜MiniMax H3系列｜图片、视频模型
+- API批量与精修｜Flare / Sunburst｜默认快；精细慢
+
+11｜充值前，拿同一道题验收
+别问谁最强，先问谁把你的任务做好。试用通过，再看额度和价格。
+- 周报：贴真实记录，检查有没有编数字
+- 编程：给一个真 bug，检查测试能否通过
+- 长文档：贴同份资料，检查引用有没有错
+- 做图：同一提示词，检查标题汉字和保真
+- 先盘已有订阅；免费跑通再补付费额度
+
+12｜最后记住：Agent和模型能拆开
+不是换模型就换整套工具。入口和模型可以分别选。
+
+💬 你最想先试哪家、做什么任务？留言场景，我帮你拆测试题。
+
+以上是我个人的实践和观点，有问题欢迎评论区指正。
+
+#AI新手 #大模型 #DeepSeek #ClaudeCode #MCP #Skills #AI工具 #文生图

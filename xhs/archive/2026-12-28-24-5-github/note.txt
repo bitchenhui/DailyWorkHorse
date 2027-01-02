@@ -1,0 +1,37 @@
+近24小时星标最多的5个GitHub项目
+
+这是一份近24小时新增星标最高的GitHub项目榜。前五名集中在AI联网、信息聚合、API逆向和微信客户端，Python项目占了三席，值得开发者重点关注。
+
+🥇 01｜Panniantong/Agent-Reach  +1.9k★
+统一命令行接入主流社交平台与 GitHub 的 AI 联网读取搜索工具
+
+🥈 02｜Thysrael/Horizon  +1.6k★
+利用 AI 聚合与筛选信息以构建个人新闻雷达
+
+🥉 03｜HeyPuter/everything  +1.5k★
+从零重建并开源各类软件的宏大开源工程项目
+
+🔹 04｜kalil0321/reverse-api-engineer  +1.2k★
+将网站逆向为类型化 API 客户端并适配主流 AI 编程工具
+
+🔹 05｜thisnick/agent-wechat  +1.2k★
+面向桌面、命令行、接口及 AI 代理的开源微信客户端
+
+🔹 06｜nextlevelbuilder/ui-ux-pro-max-skill  +1.1k★
+为多平台专业界面设计提供增强能力的 AI 设计技能
+
+🔹 07｜morluto/rea  +1.0k★
+覆盖应用行为至原生二进制层面的通用逆向工程工具集
+
+🔹 08｜opendatalab/MinerU  +963★
+将复杂文档转换为适配大模型工作流的 Markdown 与 JSON
+
+🔹 09｜affaan-m/ECC  +791★
+面向多种 AI 编程代理的性能优化与开发能力框架
+
+🔹 10｜thesysdev/openui  +783★
+面向生成式界面开发的开放标准与协作框架
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #AI工具 #Python #Rust #JavaScript #智能体 #API逆向

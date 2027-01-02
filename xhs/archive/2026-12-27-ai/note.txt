@@ -1,0 +1,37 @@
+AI 机器人集群登顶
+
+这是近 24 小时 GitHub 星标增长前五榜单。AI 机器人集群领跑，网站逆向、界面设计、个性化简报和远程编码工具也涨势明显，适合做 AI 应用的人关注。
+
+🥇 01｜stablyai/orca  +2.0k★
+跨设备编排基于自有订阅运行的 AI 机器人集群
+
+🥈 02｜kalil0321/reverse-api-engineer  +1.4k★
+将网站逆向转换为类型化接口客户端
+
+🥉 03｜nextlevelbuilder/ui-ux-pro-max-skill  +1.3k★
+为多平台界面构建提供 AI 设计智能
+
+🔹 04｜Thysrael/Horizon  +1.3k★
+用 AI 雷达生成每日中英文个性化新闻简报
+
+🔹 05｜pingdotgg/t3code  +1.2k★
+从电脑或手机远程控制多种 AI 编码工具
+
+🔹 06｜BaaRai/ARTEX  +1.1k★
+可自托管且模型无关的 AI 自主渗透测试系统
+
+🔹 07｜thesysdev/openui  +938★
+面向生成式界面的开放标准实现
+
+🔹 08｜RxinnotRstar/Rxinns-video-museum  +930★
+用于收录和浏览特殊视频的线上收藏项目
+
+🔹 09｜affaan-m/ECC  +909★
+覆盖技能、记忆与安全的智能体运行优化系统
+
+🔹 10｜future-agi/future-agi  +906★
+评估、观测并改进大模型与智能体应用的平台
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #GitHub趋势 #AI应用 #Python #TypeScript #AI机器人 #界面设计 #远程开发

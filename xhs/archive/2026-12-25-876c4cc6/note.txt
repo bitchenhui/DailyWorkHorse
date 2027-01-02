@@ -1,0 +1,37 @@
+今日榜首是编程智能体调度平台
+
+这份榜单按近 24 小时新增星标排序，前五名里智能体项目占了大半，还有视频收藏与界面设计工具值得关注。
+
+🥇 01｜stablyai/orca  +3.0k★
+用自有订阅统一调度多款编程智能体的跨端机器人平台
+
+🥈 02｜RxinnotRstar/Rxinns-video-museum  +1.9k★
+以代码仓库形式归档奇异视频的轻量视频收藏项目
+
+🥉 03｜NVIDIA/NOCA  +1.7k★
+面向桌面、浏览器与终端流程的开源计算机操作智能体
+
+🔹 04｜nextlevelbuilder/ui-ux-pro-max-skill  +1.3k★
+为跨平台界面设计提供专业设计智能的 AI 技能集
+
+🔹 05｜pingdotgg/t3code  +1.1k★
+从电脑或手机远程控制多款编程智能体的 TypeScript 工具
+
+🔹 06｜kalil0321/reverse-api-engineer  +986★
+将网站逆向为类型化 API 客户端的自动化工程工具
+
+🔹 07｜mattpocock/skills  +770★
+汇集资深工程师智能体技能的共享目录项目
+
+🔹 08｜google-gemini/demolab  +560★
+用于构建并复现 Gemini 模型演示的技能与脚本库
+
+🔹 09｜affaan-m/ECC  +530★
+面向多种编程智能体的工作流优化与安全协作框架
+
+🔹 10｜pbakaus/impeccable  +458★
+帮助编程智能体改善界面质量并审查设计缺陷的词汇集
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #GitHub热榜 #编程智能体 #TypeScript #Python #JavaScript #UI设计 #远程开发

@@ -1,0 +1,336 @@
+{
+  "topic": "AI 新手选型攻略：七家国内外厂商的公司、Agent、模型和任务定位，配 Skill 仓库与上手步骤",
+  "angle": "七家厂商对上号，再按任务选 Agent、模型和 Skill",
+  "hot_ref": "国内外七家AI厂商，一篇对上号",
+  "experience_id": "claude-code-ccswitch",
+  "cover_image": "assets/screenshots/ai-hierarchy.png",
+  "titles": [
+    {
+      "text": "GPT不是公司，Agent也不是模型",
+      "formula": "反常识"
+    },
+    {
+      "text": "国内外七家AI厂商，一篇对上号",
+      "formula": "对照"
+    },
+    {
+      "text": "Skill别乱装，新手先看这个仓库",
+      "formula": "身份代入"
+    }
+  ],
+  "hook": "DeepSeek、GLM、Kimi、MiniMax、GPT、Claude、Gemini，名字多不等于要全充值。先认公司、Agent、模型，再按任务和 Skill 上手。",
+  "pages": [
+    {
+      "heading": "先认七家的公司、入口、模型",
+      "body": "GPT、GLM、Claude 都不是公司名。先读品牌卡，再看选型。",
+      "visual_hint": "待绘七厂商总览；原文见交接",
+      "experience_id": null,
+      "type": "screenshot",
+      "image_fit": "contain",
+      "image": "assets/screenshots/vendor-overview.png"
+    },
+    {
+      "heading": "国内四家，先试哪类任务",
+      "body": "强度改问擅长什么；这是官网定位，不是我的横评。",
+      "visual_hint": "国内四家选型表",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "品牌",
+          "Agent/入口",
+          "模型例",
+          "先试什么"
+        ],
+        "rows": [
+          [
+            "DeepSeek",
+            "Harness 预览·可接 CC",
+            "V4.1 Flash/Pro",
+            "长程任务与编程"
+          ],
+          [
+            "GLM",
+            "zcode；也可接ClaudeCode",
+            "GLM-5.4",
+            "编程与Agent"
+          ],
+          [
+            "Kimi",
+            "Kimi Code CLI",
+            "Kimi K3.1 Pro",
+            "长程编程与知识工作"
+          ],
+          [
+            "MiniMax",
+            "MiniMax Code",
+            "M4；H3-Image",
+            "编程、图像和音视频"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "国外三家，差别在哪",
+      "body": "选 Agent 看入口，选模型看任务；不必把同公司当成同一层。",
+      "visual_hint": "国外三家体系表",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "品牌",
+          "Agent/入口",
+          "模型例",
+          "先试什么"
+        ],
+        "rows": [
+          [
+            "GPT（OpenAI）",
+            "ChatGPT；Codex",
+            "GPT-6.3 Astra",
+            "通用任务与编程"
+          ],
+          [
+            "Claude（Anthropic）",
+            "Claude；ClaudeCode",
+            "Opus/Sonnet",
+            "编程与文档"
+          ],
+          [
+            "Gemini（Google）",
+            "Gemini；Antigravity",
+            "Gemini 4",
+            "多模态与Agent"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "国内选型的真实例子",
+      "body": "我只写用过的：GLM＋zcode、MiniMax 订阅和 CC Switch。",
+      "visual_hint": "真实订阅分工表",
+      "experience_id": "claude-code-ccswitch",
+      "type": "table",
+      "table": {
+        "columns": [
+          "我用的",
+          "我的场景",
+          "实际体验"
+        ],
+        "rows": [
+          [
+            "GLM＋zcode",
+            "国产编程组合",
+            "年付Pro；重置卡赠额度"
+          ],
+          [
+            "MiniMax",
+            "个人年度订阅",
+            "通过CC Switch接入"
+          ],
+          [
+            "Claude Code",
+            "统一Agent入口",
+            "多家key切着用"
+          ],
+          [
+            "Codex Pro",
+            "复杂编程任务",
+            "因模型强度续200美元档"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "周报指令：改前vs改后",
+      "body": "别只说「帮我写周报」。右侧把读者、素材、格式和禁编数字一次说清。",
+      "visual_hint": "指令前后对照图",
+      "experience_id": null,
+      "type": "screenshot",
+      "image_fit": "contain",
+      "image": "assets/screenshots/prompt-weekly.png"
+    },
+    {
+      "heading": "Skill和MCP到底差在哪",
+      "body": "Skill 管怎么做，MCP 管连什么；两者都不是模型。",
+      "visual_hint": "同一周报任务对照",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "你要解决",
+          "用哪个",
+          "周报例子"
+        ],
+        "rows": [
+          [
+            "每次重贴模板",
+            "Skill",
+            "存周报模板和检查规则"
+          ],
+          [
+            "资料在别的工具",
+            "MCP",
+            "授权读取项目记录"
+          ],
+          [
+            "既要资料又要格式",
+            "一起用",
+            "MCP取料，Skill成稿"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Skill仓库，我先推荐官方这个",
+      "body": "anthropics/skills 是官方仓库（20.8 万星）；docx 是我的场景首推。",
+      "visual_hint": "官方Skill选型表",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "你要做什么",
+          "先试哪个",
+          "怎么用"
+        ],
+        "rows": [
+          [
+            "写Word、做报告",
+            "docx",
+            "文档创建、编辑"
+          ],
+          [
+            "读PDF、填表",
+            "pdf",
+            "读取、合并、填表"
+          ],
+          [
+            "做PPT、Excel",
+            "pptx / xlsx",
+            "生成演示和表格"
+          ],
+          [
+            "固化自己的流程",
+            "skill-creator",
+            "做自己的SKILL.md"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "官方Skill，怎么装起来",
+      "body": "Claude Code 先加市场 /plugin marketplace add anthropics/skills，再装 document-skills。",
+      "visual_hint": "仓库到调用步骤",
+      "experience_id": null,
+      "type": "steps",
+      "steps": [
+        "加插件市场：anthropics/skills",
+        "装文档套件：document-skills",
+        "让它用 docx 整理你的一份真实文档",
+        "检查格式和内容；不对就改自己的指令",
+        "再参考 skill-creator 固化自己的流程"
+      ]
+    },
+    {
+      "heading": "接一个能用的周报流程",
+      "body": "MCP 负责取记录，Skill 负责模板和检查；AI 只交草稿，你确认后再发。",
+      "visual_hint": "Skill/MCP工作流图",
+      "experience_id": null,
+      "type": "screenshot",
+      "image_fit": "contain",
+      "image": "assets/screenshots/skill-mcp-weekly.png"
+    },
+    {
+      "heading": "文生图，别拿聊天模型硬选",
+      "body": "官网能力，非我实测。普通用户先看应用，批量接入再看API。",
+      "visual_hint": "图像任务选型表",
+      "experience_id": null,
+      "type": "table",
+      "table": {
+        "columns": [
+          "你的场景",
+          "官网例子",
+          "先试什么"
+        ],
+        "rows": [
+          [
+            "ChatGPT里出图修图",
+            "OpenAI Images 2.5",
+            "边聊边改图"
+          ],
+          [
+            "Google生态出图",
+            "Nano Banana",
+            "图像生成与编辑"
+          ],
+          [
+            "国内图像／视频",
+            "MiniMax H3系列",
+            "图片、视频模型"
+          ],
+          [
+            "API批量与精修",
+            "Flare / Sunburst",
+            "默认快；精细慢"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "充值前，拿同一道题验收",
+      "body": "别问谁最强，先问谁把你的任务做好。试用通过，再看额度和价格。",
+      "visual_hint": "同题实测清单",
+      "experience_id": null,
+      "type": "checklist",
+      "items": [
+        "周报：贴真实记录，检查有没有编数字",
+        "编程：给一个真 bug，检查测试能否通过",
+        "长文档：贴同份资料，检查引用有没有错",
+        "做图：同一提示词，检查标题汉字和保真",
+        "先盘已有订阅；免费跑通再补付费额度"
+      ]
+    },
+    {
+      "heading": "最后记住：Agent和模型能拆开",
+      "body": "不是换模型就换整套工具。入口和模型可以分别选。",
+      "visual_hint": "待绘模型Agent解耦；见交接",
+      "experience_id": "claude-code-ccswitch",
+      "type": "screenshot",
+      "image_fit": "contain",
+      "image": "assets/screenshots/agent-model-decouple.png"
+    }
+  ],
+  "closing": "你最想先试哪家、做什么任务？留言场景，我帮你拆测试题。",
+  "tags": [
+    "AI新手",
+    "大模型",
+    "DeepSeek",
+    "ClaudeCode",
+    "MCP",
+    "Skills",
+    "AI工具",
+    "文生图"
+  ],
+  "date": "2026-12-17",
+  "topic_override": "AI初学者第三期扩写：国内外七家厂商的公司、Agent、模型与官方任务定位；保留周报指令、Skill/MCP 上手；推荐 anthropics/skills 官方仓库与 docx 等 Skill；给编程、文生图和订阅验收。",
+  "source_note": "手动指定",
+  "experiences_used": [
+    {
+      "id": "claude-code-ccswitch",
+      "日期": "待补",
+      "场景": "想用 Claude Code 的 agent 体验，手里有好几家供应商的订阅（公司订阅 + 个人买的 MiniMax 年度订阅）",
+      "做了什么": "用 Claude Code + CC Switch 组合，把多家供应商的 key 切换着在 Claude Code 里用",
+      "结果": "这时候大概体验到了 agent 的优势，开始在自己的工作流里尝试结合 agent 做提效、自动化和 autoloop",
+      "教训或结论": "agent 的体验和具体哪家模型可以解耦——一个入口（Claude Code）+ 一个切换器（CC Switch）就能把手里的订阅全用上（黄蓉归纳，待主人确认）",
+      "截图": "",
+      "标签": [
+        "Claude Code",
+        "CC Switch",
+        "MiniMax",
+        "agent"
+      ],
+      "status": "ok"
+    }
+  ],
+  "image_fit": "contain"
+}

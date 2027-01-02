@@ -1,0 +1,12 @@
+{
+  "date": "2027-01-03",
+  "platforms": [
+    {
+      "platform": "xhs_topic",
+      "label": "小红书·主题",
+      "title": "让 Agent 读懂代码库，先做这四步"
+    }
+  ],
+  "idle": [],
+  "failed": []
+}

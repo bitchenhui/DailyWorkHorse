@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>往期 · 2026-12-27 · 用AI把自己的照片做成新年日历壁纸 · 小红书·主题成稿</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#eef0f3; color:#1a1d29;
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:10; padding:12px 18px;
+      background:rgba(255,255,255,.96); border-bottom:1px solid #dde0e6; }
+    .toolbar .row { display:flex; gap:10px; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; }
+    .brand { font-size:14px; font-weight:600; }
+    .brand a { color:#8b93a3; text-decoration:none; font-weight:500; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    button,.button { border:0; border-radius:7px; padding:9px 13px;
+      font:600 13px/1 sans-serif; cursor:pointer; text-decoration:none; }
+    .primary { color:#fff; background:#0f6f63; }
+    .secondary { color:#1a1d29; background:#eceef2; }
+    .ghost { color:#0f6f63; background:transparent; padding:6px 8px; }
+    .page { width:min(100%,700px); margin:22px auto 60px; padding:0 12px; }
+    .hint { margin:0 0 16px; color:#8b93a3; font-size:12px; line-height:1.8; }
+    .field-hint { margin:-2px 0 8px; color:#8b93a3; font-size:12px; line-height:1.6; }
+    .block { margin:0 0 22px; }
+    .block-head { display:flex; align-items:center; justify-content:space-between;
+      margin:0 0 10px; }
+    .block-head h2 { margin:0; font-size:13px; font-weight:600; color:#8b93a3;
+      letter-spacing:.04em; }
+    textarea { width:100%; padding:14px; border:1px solid #dde0e6; border-radius:10px;
+      background:#fff; font:400 13px/1.75 inherit; color:#1a1d29; resize:vertical; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+      gap:12px; }
+    .shot { position:relative; margin:0; background:#fff; border:1px solid #e2e5ea;
+      border-radius:10px; overflow:hidden; }
+    .shot img { display:block; width:100%; height:auto; }
+    .seq { position:absolute; top:8px; left:8px; min-width:22px; height:22px;
+      border-radius:11px; background:#1a1d29; color:#fff; font:600 12px/22px sans-serif;
+      text-align:center; }
+    .shot figcaption { display:flex; justify-content:flex-end;
+      padding:8px 10px; font-size:12px; color:#8b93a3; }
+    .shot a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    .clip { display:block; width:100%; max-height:74vh; border-radius:10px;
+      background:#000; }
+    .field-hint a { color:#0f6f63; text-decoration:none; font-weight:600; }
+    #rich { background:#f5f6f8; border-radius:10px;
+      box-shadow:0 10px 30px rgba(26,29,41,.08); }
+    #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+      padding:10px 16px; border-radius:20px; background:#1a1d29; color:#fff;
+      font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; }
+    #toast.show { opacity:1; }
+    @media (max-width:620px) {
+      .actions { width:100%; }
+      button,.button { flex:1; text-align:center; white-space:nowrap; }
+      .page { margin-top:14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="row">
+      <div class="brand">小红书·主题成稿 ·
+        <a href="../../../index.html">返回总览</a></div>
+      <nav class="actions" aria-label="发布操作"><a class="button secondary" href="https://creator.xiaohongshu.com/publish/publish" target="_blank" rel="noopener">打开小红书创作服务平台</a></nav>
+    </div>
+  </header>
+  <main class="page"><h1>往期 · 2026-12-27 · 用AI把自己的照片做成新年日历壁纸</h1>
+    <p class="hint">按顺序上传 7 张图，分别复制标题、正文和话题标签。</p>
+    
+    <section class="block"><div class="block-head"><h2>标题</h2><button class="ghost" type="button" onclick="copyField('field0')">复制</button></div><textarea id="field0" rows="2" readonly>用AI把自己的照片做成新年日历壁纸</textarea></section><section class="block"><div class="block-head"><h2>正文</h2><button class="ghost" type="button" onclick="copyField('field1')">复制</button></div><textarea id="field1" rows="20" readonly>你相册里有没有一张，舍不得删，却很少翻出来看的照片？
+
+想拿它做锁屏，先用手挡住照片下面三分之一。要是刚好挡住猫脸，试试第 3 张里的办法。把照片放大，往上拖，猫睡在画面中间，下面的沙发就能排日期了。
+
+做这套壁纸，只要让 AI 写一次小网页。以后换月份，自己在电脑上选照片就好。
+
+复制这段给能生成文件的 AI，照片不用发给它 👇
+
+请生成单文件 calendar.html，代码内嵌，电脑离线可用。照片只在本地处理，不上传、不存储。可换 JPG 或 PNG，等比铺满，支持缩放、拖动、压暗底部和实时预览。顶部留给时钟，底部白字排年月、星期和日期，周末用浅桃色。年月可选，默认 2027 年 1 月。用 JS 算公历，周一开头，兼容闰年和六行月份。用 Canvas 导出与预览一致的 1290×2796 PNG。
+
+① 把 calendar.html 存到电脑。只给了代码的话，看第 6 张。确认代码可信后，断网用 Chrome 打开，先用普通示例图试。
+② 选本地照片和年月。顶部留给时钟，底部太亮就调暗。检查一下，2027 年 1 月 1 日在周五，31 日在周日。
+③ 点「保存 PNG」，原尺寸传到手机。设锁屏前先看时钟、通知和系统裁切会不会挡住画面。
+
+最后一页是逐月换图导出的 12 张示例。网页每次保存一个月，不能一键出全年。下期想试试，把旅行路线也放进去。
+
+这版用 Codex 在旧模板上改写，另调了字号和底部明暗。已在电脑 Chrome 离线模式试过，没用真机试锁屏。不同 AI 生成的页面和功能可能有差别。
+
+AI 辅助制作图文和网页。照片均为 AI 生成示例，部分由拼图裁出，放大会偏软。日历由程序计算。</textarea></section><section class="block"><div class="block-head"><h2>话题标签</h2><button class="ghost" type="button" onclick="copyField('field2')">复制</button></div><textarea id="field2" rows="3" readonly>#新年壁纸 #2027年日历 #锁屏壁纸 #AI实用技巧 #手机摄影</textarea></section>
+    <section class="block"><div class="block-head"><h2>图片素材</h2><button class="ghost" type="button" onclick="downloadAll()">全部下载</button></div><p class="field-hint">按角标顺序上传；手机端长按图片即可保存。</p><div class="gallery"><figure class="shot"><span class="seq">1</span><img src="card_01.png" alt="第 1 张图卡" loading="lazy"><figcaption><a download="card_01.png" href="card_01.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">2</span><img src="card_02.png" alt="第 2 张图卡" loading="lazy"><figcaption><a download="card_02.png" href="card_02.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">3</span><img src="card_03.png" alt="第 3 张图卡" loading="lazy"><figcaption><a download="card_03.png" href="card_03.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">4</span><img src="card_04.png" alt="第 4 张图卡" loading="lazy"><figcaption><a download="card_04.png" href="card_04.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">5</span><img src="card_05.png" alt="第 5 张图卡" loading="lazy"><figcaption><a download="card_05.png" href="card_05.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">6</span><img src="card_06.png" alt="第 6 张图卡" loading="lazy"><figcaption><a download="card_06.png" href="card_06.png">下载</a></figcaption></figure><figure class="shot"><span class="seq">7</span><img src="card_07.png" alt="第 7 张图卡" loading="lazy"><figcaption><a download="card_07.png" href="card_07.png">下载</a></figcaption></figure></div><script>const ASSETS = ["card_01.png", "card_02.png", "card_03.png", "card_04.png", "card_05.png", "card_06.png", "card_07.png"];</script></section>
+    
+  </main>
+  <div id="toast" role="status" aria-live="polite">已复制</div>
+  <script>
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    async function copyRich() {
+      const article = document.getElementById("rich");
+      const wrapped = `<!DOCTYPE html><html><body>${article.innerHTML}</body></html>`;
+      try {
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([wrapped], {type:"text/html;charset=utf-8"}),
+            "text/plain": new Blob([article.innerText], {type:"text/plain;charset=utf-8"})
+          })]);
+        } else {
+          const range = document.createRange();
+          range.selectNodeContents(article);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          document.execCommand("copy");
+          selection.removeAllRanges();
+        }
+        toast("已复制，可粘贴到公众号编辑器");
+      } catch (error) {
+        toast("复制失败，请手动选择正文");
+      }
+    }
+    async function copyField(id) {
+      const area = document.getElementById(id);
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch (error) {
+        area.removeAttribute("readonly");
+        area.select();
+        document.execCommand("copy");
+        area.setAttribute("readonly", "readonly");
+      }
+      toast("已复制");
+    }
+    function downloadAll() {
+      if (typeof ASSETS === "undefined") return;
+      ASSETS.forEach((name, index) => setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = name;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }, index * 350));
+      toast("开始逐张下载，手机端也可长按图片保存");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+{
+  "topic": "用 Orca 搭 agent 调度层，配 CC Switch 手机远程指挥干活",
+  "angle": "Orca 上热榜切入：调度层才是关键，CC Switch 切订阅，手机远程盯进度",
+  "hot_ref": "stablyai/orca 日增 2417 star，GitHub 热榜第一",
+  "experience_id": "orca-multi-agent-orchestration",
+  "cover_image": "assets/screenshots/orchestration-flow.png",
+  "titles": [
+    {
+      "text": "多 agent，关键是调度层",
+      "formula": "反常识"
+    },
+    {
+      "text": "助理 bot 试过几个，Orca 最顺手",
+      "formula": "对照"
+    },
+    {
+      "text": "别让手里的订阅闲着，用 Orca 编排",
+      "formula": "损失规避"
+    }
+  ],
+  "hook": "GitHub Trending 刷到 Orca。我用过一阵，也拿它跟之前的助理 bot 比过，这篇直接讲怎么把它用起来。",
+  "pages": [
+    {
+      "heading": "Orca 上热榜，不意外",
+      "body": "先说结论：多 agent 的关键不在模型数量，在有没有调度层。Orca 干的就是这个：用你自己的订阅跑起 bots 舰队，桌面、手机、远程 runtime 都能跑。这正好对上我现在的用法，往下看怎么搭。",
+      "visual_hint": "观点卡，配 Orca 界面截图",
+      "experience_id": "orca-multi-agent-orchestration",
+      "image_fit": "contain"
+    },
+    {
+      "heading": "助理 bot 试过几个，Orca 留",
+      "body": "助理 bot 我用过几个，Orca 是留下来的那个，差距就在编排。",
+      "visual_hint": "对比表卡，高亮 Orca 行",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "table",
+      "image_fit": "contain",
+      "table": {
+        "columns": [
+          "工具",
+          "是什么",
+          "我的体验"
+        ],
+        "rows": [
+          [
+            "Grok bot",
+            "个人助理 bot",
+            "体验不如 Orca"
+          ],
+          [
+            "dots",
+            "个人助理 bot",
+            "体验不如 Orca"
+          ],
+          [
+            "Orca",
+            "bots 舰队＋工作流编排",
+            "多 agent 首选"
+          ],
+          [
+            "Orca＋CC Switch",
+            "调度层＋供应商切换",
+            "订阅全能用上"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "上手：Orca＋CC Switch",
+      "body": "Orca 管编排，CC Switch 管供应商切换。这套配好，手里的订阅都能派上活，手机也能接着盯。",
+      "visual_hint": "步骤卡，纵向步骤条",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "steps",
+      "image_fit": "contain",
+      "steps": [
+        "装 Orca 桌面端（GitHub：stablyai/orca）",
+        "在 CC Switch 里切到对应供应商",
+        "在 Orca 里把任务排成工作流，先串最简单的",
+        "手机远程接着盯进度，人不在电脑前也行",
+        "跑顺之后，把算法优化这类硬活搬进来"
+      ]
+    },
+    {
+      "heading": "什么活值得丢进编排层",
+      "body": "对着清单过一遍，命中的活越多，越值得先把调度层搭起来。",
+      "visual_hint": "清单卡，可勾选样式",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "checklist",
+      "image_fit": "contain",
+      "items": [
+        "要多个 bot 接力的长任务",
+        "想换着模型跑的对比型活",
+        "人不在电脑前、得手机盯的活",
+        "单个 agent 能搞定的，别硬编排"
+      ]
+    },
+    {
+      "heading": "一条真实链路：**五个 bot** 各管一段",
+      "body": "我自己的小红书管线：抓热点的用代码跑、不挂模型，写脚本的挂 GLM，审核和制卡各一个 bot。",
+      "visual_hint": "编排链路示意图",
+      "experience_id": "orca-multi-agent-orchestration",
+      "type": "screenshot",
+      "image_fit": "contain",
+      "image": "assets/screenshots/orchestration-flow.png"
+    }
+  ],
+  "closing": "你手头哪件活，最想丢给 agent 接力干？",
+  "tags": [
+    "AI工具",
+    "agent编排",
+    "Orca",
+    "CCSwitch",
+    "AI工作流",
+    "算法工程师",
+    "远程办公",
+    "程序员效率"
+  ],
+  "date": "2026-12-05",
+  "topic_override": "",
+  "source_note": "热点追踪",
+  "experiences_used": [
+    {
+      "id": "orca-multi-agent-orchestration",
+      "日期": "待补",
+      "场景": "手里 coding plan 越来越多，问题变成「怎么充分发挥每一个 agent 和模型的能力来完成算法优化和工作流设计」；之前用过几个个人助理 bot（Grok bot、dots）",
+      "做了什么": "开始接触 Orca，用 Orca + CC Switch 把所有模型和 agent 能力编排到一起",
+      "结果": "Grok bot、dots 的体验都没有 Orca 的 bots 好用；Orca 的工作流编排天生适合多 agent 和多模型的使用；Orca + CC Switch 可以把所有模型和 agent 能力都用到，还完美支持手机远程",
+      "教训或结论": "多 agent 的关键不是再多一个模型，而是有一个能把它们编排起来的调度层",
+      "截图": "assets/screenshots/orca.png",
+      "标签": [
+        "Orca",
+        "多agent",
+        "编排",
+        "Grok bot",
+        "dots",
+        "手机远程"
+      ],
+      "status": "ok"
+    }
+  ],
+  "image_fit": "contain"
+}

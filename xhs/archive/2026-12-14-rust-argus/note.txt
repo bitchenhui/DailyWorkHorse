@@ -1,0 +1,37 @@
+Rust任务管理器Argus拿下榜单第三
+
+这是近24小时新增星标的GitHub榜单。成人内容聚合、AI视频、任务管理器和智能体工具同时上榜，前五名项目都很具体 🧑‍💻
+
+🥇 01｜twobirdsfly/Hentai-Park  +3.4k★
+跨平台成人内容聚合客户端，覆盖图集、视频、音声、小说与游戏资源
+
+🥈 02｜heygen-com/hyperframes  +2.7k★
+开源 AI 视频编辑器，可用代码生成或重制视频并渲染 MP4
+
+🥉 03｜Ray-lea/Argus  +2.0k★
+基于 Rust 与 GPUI 构建的现代化 Windows 任务管理器
+
+🔹 04｜DietrichGebert/ponytail  +1.7k★
+让 AI 智能体采用资深开发者少写代码的务实工作方式
+
+🔹 05｜mksglu/context-mode  +1.5k★
+过滤编码智能体工具输出的本地插件，支持沙箱与全文检索
+
+🔹 06｜BaaRai/ARTEX  +1.2k★
+可自托管、模型无关且提供证据支持的 AI 自主渗透测试系统
+
+🔹 07｜tt-a1i/archify  +863★
+将创意、计划或代码库转换为交互式图表与单页说明
+
+🔹 08｜koala73/worldmonitor  +852★
+开源实时全球情报看板，集成 API 与 MCP 服务接口
+
+🔹 09｜cloudflare/security-audit-skill  +849★
+面向编码智能体的多阶段安全审计技能，输出可机器验证结果
+
+🔹 10｜mattpocock/skills  +820★
+面向专业工程师的智能体技能集合，直接提供可复用配置
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#GitHub #开源项目 #TypeScript #Rust #JavaScript #AI视频 #智能体 #Windows

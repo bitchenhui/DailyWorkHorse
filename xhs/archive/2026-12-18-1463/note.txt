@@ -1,0 +1,37 @@
+1463 颗星，网页视频生成工具登顶
+
+这期榜单几乎被 AI 项目包圆：视频生成、红队安全、智能体技能和插件都很能打。近 24 小时新增星标最高的 hyperframes，拿到 1463 颗星。
+
+🥇 01｜heygen-com/hyperframes  +1.5k★
+基于网页与智能体生成、编辑和渲染视频的开源工具
+
+🥈 02｜BitterSecurity/Decepticon  +1.4k★
+用于红队安全测试的自主黑客智能体
+
+🥉 03｜mattpocock/skills  +1.3k★
+面向工程师的智能体技能集合与配置目录
+
+🔹 04｜shanraisshan/claude-code-best-practice  +1.3k★
+总结从氛围式编程转向智能体工程的实践指南
+
+🔹 05｜openai/plugins  +1.2k★
+面向 OpenAI 生态扩展能力开发的插件项目
+
+🔹 06｜morluto/rea  +1.2k★
+从应用行为到原生二进制的逆向工程工具
+
+🔹 07｜Leonxlnx/cinetic  +812★
+由编码智能体导演的代码化电影与动态设计工具
+
+🔹 08｜danieldaeschle/rusty-teams  +670★
+使用 Rust 开发的快速原生微软 Teams 聊天客户端
+
+🔹 09｜obra/superpowers  +571★
+结合智能体技能框架与软件开发方法论的实践项目
+
+🔹 10｜horizon-rust/horizon  +539★
+使用 Rust 重写的 Minecraft 26.3 游戏项目
+
+📊 数据来自 GitHub Trending 日榜，按近 24 小时新增 Star 排序，每天更新。
+
+#开源项目 #GitHub榜单 #AI智能体 #视频生成 #网络安全 #TypeScript #Python #开发者工具
